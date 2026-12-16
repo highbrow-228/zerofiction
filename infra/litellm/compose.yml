@@ -7,3 +7,10 @@ services:
       - "${LITELLM_PORT}:4000"
     volumes:
       - ./config.yaml:/app/config.yaml:ro
+    # Readiness only, it does not call the models
+    # /health would send a paid request to every model
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4000/health/readiness')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
