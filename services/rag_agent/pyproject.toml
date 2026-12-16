@@ -1,0 +1,13 @@
+[project]
+name = "rag-agent"
+version = "0.1.0"
+description = "LlamaIndex retrieval agent served over A2A"
+requires-python = "==3.12.*"
+dependencies = ["common"]
+
+[tool.uv.sources]
+common = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.12.8,<0.13"]
+build-backend = "uv_build"
