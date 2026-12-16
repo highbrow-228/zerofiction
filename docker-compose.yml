@@ -1,0 +1,32 @@
+# Each infra service keeps its compose file and values in infra/<service>
+# its .env feeds the ${...} values of that file only
+include:
+  - path: infra/postgres/compose.yml
+    env_file: infra/postgres/.env
+  - path: infra/qdrant/compose.yml
+    env_file: infra/qdrant/.env
+  - path: infra/litellm/compose.yml
+    env_file: infra/litellm/.env
+
+services:
+  base:
+    build:
+      context: .
+      dockerfile: infra/docker/base.Dockerfile
+    image: zerofiction-base
+    profiles: ["base"]
+
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+      additional_contexts:
+        base: service:base
+    env_file: .env
+    ports:
+      - "${API_PORT:-8000}:${API_PORT:-8000}"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; from api.config import settings; urllib.request.urlopen(f'http://localhost:{settings.port}/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5

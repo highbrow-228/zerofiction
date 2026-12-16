@@ -1,0 +1,9 @@
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:${LITELLM_VERSION}
+    env_file: .env
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    ports:
+      - "${LITELLM_PORT}:4000"
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro

@@ -13,10 +13,47 @@ package = false
 members = ["packages/*", "services/*", "ingestion", "evals"]
 
 [tool.ruff]
-line-length = 100
+line-length = 79
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
+# Import order is isort's job
+# ruff's isort rules cannot write section headings
+select = ["E", "F", "UP", "B"]
+# Black owns line length and never wraps comments
+ignore = ["E501"]
+
+[tool.isort]
+import_heading_stdlib = "Standard library imports"
+import_heading_thirdparty = "Third-party imports"
+import_heading_firstparty = "Local imports"
+import_heading_localfolder = "Local folder imports"
+# Workspace members are installed into .venv
+# so isort would call them third-party
+known_first_party = ["common", "api", "rag_agent", "mcp_server", "ui", "ingestion"]
+multi_line_output = 3
+include_trailing_comma = true
+force_grid_wrap = 0
+use_parentheses = true
+ensure_newline_before_comments = true
+line_length = 79
+lines_after_imports = 2
+skip = [".infra", ".scannerwork", ".sonarlint", ".vscode", "data", ".*\\.ipynb$", ".venv", "venv", "env", ".env"]
+
+[tool.black]
+line-length = 79
+target-version = ["py312"]
+workers = 4
+extend-exclude = '''/(
+    \.cursor
+    | \.github
+    | \.infra
+    | \.scannerwork
+    | \.sonarlint
+    | \.vscode
+    | data
+    | .*\.ipynb$
+)/
+'''
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "packages", "services", "ingestion", "evals"]
@@ -25,6 +62,9 @@ addopts = "--import-mode=importlib"
 
 [dependency-groups]
 dev = [
+    "black>=25.12,<26",
+    "httpx2>=2.18.1",
+    "isort>=9.0.2",
     "pytest>=9.2.0",
     "ruff>=0.17.7",
 ]
