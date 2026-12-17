@@ -180,10 +180,14 @@ version = "0.1.0"
 source = { virtual = "evals" }
 dependencies = [
     { name = "common" },
+    { name = "pydantic" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "common", editable = "packages/common" }]
+requires-dist = [
+    { name = "common", editable = "packages/common" },
+    { name = "pydantic", specifier = ">=2.14.4" },
+]
 
 [[package]]
 name = "fastapi"

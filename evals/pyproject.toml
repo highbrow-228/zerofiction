@@ -3,7 +3,10 @@ name = "evals"
 version = "0.1.0"
 description = "Golden sets, LLM judge, eval gate and prompt optimization"
 requires-python = "==3.12.*"
-dependencies = ["common"]
+dependencies = [
+    "common",
+    "pydantic>=2.14.4",
+]
 
 [tool.uv]
 package = false

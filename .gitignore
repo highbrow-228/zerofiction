@@ -224,3 +224,6 @@ __marimo__/
 
 # Local notes, not published yet
 /docs/
+
+# Downloaded FinanceBench files
+/data/
