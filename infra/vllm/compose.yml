@@ -1,0 +1,32 @@
+services:
+  vllm:
+    image: vllm/vllm-openai:${VLLM_VERSION}
+    command:
+      - ${VLLM_MODEL}
+      - --revision=${VLLM_REVISION}
+      - --max-model-len=${VLLM_MAX_MODEL_LEN}
+      - --gpu-memory-utilization=${VLLM_GPU_MEMORY_UTILIZATION}
+      - --default-chat-template-kwargs={"enable_thinking":false}
+    ports:
+      - "127.0.0.1:${VLLM_PORT}:8000"
+    ipc: host # PyTorch shares memory between processes
+    volumes:
+      - hf_cache:/root/.cache/huggingface
+      - vllm_cache:/root/.cache/vllm
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15m
+
+volumes:
+  hf_cache:
+  vllm_cache:

@@ -1,0 +1,7 @@
+# Needs an NVIDIA GPU, so it is a separate project from docker-compose.yml
+# `make up` works without a GPU and `make down` leaves the model running
+name: zerofiction-gpu
+
+include:
+  - path: infra/vllm/compose.yml
+    env_file: infra/vllm/.env
