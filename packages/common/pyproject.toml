@@ -3,7 +3,9 @@ name = "common"
 version = "0.1.0"
 description = "Shared Pydantic schemas, number normalization, telemetry and guardrails"
 requires-python = "==3.12.*"
-dependencies = []
+dependencies = [
+    "langfuse>=5.3.0",
+]
 
 [build-system]
 requires = ["uv_build>=0.12.8,<0.13"]
