@@ -1,0 +1,17 @@
+[project]
+name = "llm"
+version = "0.1.0"
+description = "Client of an OpenAI-compatible chat API, shared by every service"
+requires-python = "==3.12.*"
+dependencies = [
+    "langchain-core>=1.9.5",
+    "openai>=3.74.1",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "tenacity>=9.2.1",
+    "tiktoken>=0.14.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.8,<0.13"]
+build-backend = "uv_build"
