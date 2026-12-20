@@ -1,16 +1,8 @@
-# Standard library imports
-from functools import cache
-
 # Third-party imports
 import tiktoken
 
 # Local imports
 from llm.config import settings
-
-
-@cache
-def encoding() -> tiktoken.Encoding:
-    return tiktoken.get_encoding(settings.tokenizer)
 
 
 def truncate_to_tokens(text: str, max_tokens: int) -> str:
@@ -25,5 +17,7 @@ def truncate_to_tokens(text: str, max_tokens: int) -> str:
 
     truncate_to_tokens("one two three", 2) == "one two"
     """
-    tokens = encoding().encode(text, disallowed_special=())
-    return encoding().decode(tokens[:max_tokens])
+    # tiktoken keeps a loaded encoding, the next call reuses it
+    encoding = tiktoken.get_encoding(settings.tokenizer)
+    tokens = encoding.encode(text, disallowed_special=())
+    return encoding.decode(tokens[:max_tokens])

@@ -78,7 +78,7 @@ class MarkdownWriter:
         blocks = [block.strip() for block in text.split("\n\n")]
 
         return [
-            MarkdownTable(block) if MarkdownTable.is_table(block) else block
+            MarkdownTable(block) if block.startswith("|") else block
             for block in blocks
             if block
         ]

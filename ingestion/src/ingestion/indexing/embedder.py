@@ -17,10 +17,6 @@ class Embedder:
         )
         self.model.max_seq_length = settings.embed_max_tokens
 
-    @property
-    def size(self) -> int:
-        return self.model.get_embedding_dimension()
-
     def embed(self, texts: list[str]) -> list[list[float]]:
         """One vector per text, in the order of texts."""
         vectors: list[list[float]] = [[] for _ in texts]

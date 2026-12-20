@@ -58,9 +58,6 @@ class JobQueue:
         logger.info(f"{name}: queued as job {job.id}")
         return job
 
-    def get(self, job_id: str) -> Optional[Job]:
-        return self.jobs.get(job_id)
-
     def run(self, job: Job, pdf: Path) -> None:
         def step(status: JobStatus) -> None:
             job.status = status

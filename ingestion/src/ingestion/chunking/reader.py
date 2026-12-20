@@ -4,7 +4,6 @@ from collections.abc import Iterator
 from typing import Optional
 
 # Local imports
-from ingestion.markdown.table import MarkdownTable
 from ingestion.models import Block, BlockKind
 
 
@@ -45,9 +44,7 @@ class MarkdownReader:
                 page=page,
                 section=section,
                 kind=(
-                    BlockKind.TABLE
-                    if MarkdownTable.is_table(text)
-                    else BlockKind.TEXT
+                    BlockKind.TABLE if text.startswith("|") else BlockKind.TEXT
                 ),
                 text=text,
             )

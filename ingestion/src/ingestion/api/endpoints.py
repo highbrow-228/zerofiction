@@ -29,7 +29,7 @@ async def upload(file: UploadFile) -> Job:
 
 @app.get("/documents/{job_id}")
 def status(job_id: str) -> Job:
-    job = queue.get(job_id)
+    job = queue.jobs.get(job_id)
 
     if job is None:
         raise HTTPException(404, "No such job")

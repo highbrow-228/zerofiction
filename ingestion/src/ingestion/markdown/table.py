@@ -9,10 +9,6 @@ class MarkdownTable:
         # The header first, then the other rows
         self.rows = [header, *rows]
 
-    @staticmethod
-    def is_table(text: str) -> bool:
-        return text.startswith("|")
-
     @property
     def columns(self) -> int:
         return self.separator.count("|") - 1

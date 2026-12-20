@@ -44,16 +44,6 @@ class LLMClient:
         self.concurrency = concurrency or settings.concurrency
         self.loop: Optional[asyncio.AbstractEventLoop] = None
 
-    async def complete(
-        self,
-        system: str,
-        user: str,
-        max_tokens: int,
-        temperature: float = 0.0,
-    ) -> str:
-        """The model's answer as text."""
-        return await self.chat(system, user, max_tokens, temperature)
-
     # An answer that does not fit the schema is asked for once more
     # the second failure reaches the caller
     @retry(
@@ -77,7 +67,7 @@ class LLMClient:
         LangChain's PydanticOutputParser reads and validates the answer
         """
         parser = PydanticOutputParser(pydantic_object=schema)
-        answer = await self.chat(
+        answer = await self.complete(
             system,
             user,
             max_tokens,
@@ -92,14 +82,18 @@ class LLMClient:
         )
         return parser.parse(answer)
 
-    async def chat(
+    async def complete(
         self,
         system: str,
         user: str,
         max_tokens: int,
-        temperature: float,
+        temperature: float = 0.0,
         **extra: Any,
     ) -> str:
+        """The model's answer as text.
+
+        extra goes to the API as is, for example response_format
+        """
         client, slots = self.session()
         async with slots:
             response = await client.chat.completions.create(

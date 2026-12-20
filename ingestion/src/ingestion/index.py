@@ -29,7 +29,10 @@ class ReportIndexer:
     def __init__(self) -> None:
         self.embedder = Embedder()
         self.store = ChunkStore()
-        self.store.ensure(self.embedder.size)
+
+        size = self.embedder.model.get_embedding_dimension()
+        assert size, f"{settings.embed_model} has no fixed vector size"
+        self.store.ensure(size)
 
     def run(self) -> None:
         reports = sorted(CONTEXT_DIR.glob("*.jsonl"))
