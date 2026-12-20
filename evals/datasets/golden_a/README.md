@@ -7,7 +7,7 @@
 - **Traps** (`trap-*`) are our own questions that the reports cannot answer. Their `answer` is `null`, and the right behaviour is to refuse or hand over to a human.
 - `page` in `evidence` is the page index in the PDF, counted from zero.
 
-To rebuild: `make download`, then `make golden-a`.
+To rebuild: `make download`, then `uv run --package evals python evals/build_golden_a.py`.
 
 ## Source and license
 

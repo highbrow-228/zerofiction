@@ -1,7 +1,7 @@
 # zerofiction
 ZeroFiction - LLM agents for financial reports that don't make up numbers: every figure is verified against its source page
 
-The project is at an early stage. For now the stack starts and the API answers `/health`; question answering is not there yet.
+The project is at an early stage. For now the stack starts, the API answers `/health` and the reports can be indexed locally; question answering is not there yet.
 
 ## Quick start
 
@@ -33,6 +33,18 @@ You need [uv](https://docs.astral.sh/uv/getting-started/installation/), [Docker]
    > The answer is `{"status":"ok"}`. If the connection is refused, wait a few seconds and try again.
 
 To stop everything, run `make down`. The data in the databases stays.
+
+## Local indexing
+
+Needs an NVIDIA GPU with 16 GB and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html). No paid API is called.
+
+```bash
+make index
+```
+
+It parses the PDFs, splits them into chunks, adds an LLM context line to each chunk and writes them into Qdrant. A stopped run goes on where it was. On an RTX 5070 Ti the 84 reports take about 2.5 hours and give 27,401 chunks, for $0.
+
+`make recall` measures search on the dev questions: dense search puts 47% of the answer pages in its top 5. To add one new PDF, start `make ingest-api` and send it with `curl -F file=@report.pdf http://127.0.0.1:8002/documents`.
 
 ## Data and license
 

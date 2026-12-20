@@ -1,5 +1,5 @@
 # Needs an NVIDIA GPU, so it is a separate project from docker-compose.yml
-# `make up` works without a GPU and `make down` leaves the model running
+# `make up` works without a GPU, `make down` stops both projects
 name: zerofiction-gpu
 
 include:
