@@ -12,6 +12,7 @@ PARSED_DIR = Path("data/parsed")
 CHUNKS_DIR = Path("data/chunks")
 CONTEXT_DIR = Path("data/context")
 UPLOADS_DIR = Path("data/uploads")
+GOLDEN_DEV = Path("evals/datasets/golden_a/dev.jsonl")
 
 
 class Settings(BaseSettings):
@@ -28,6 +29,10 @@ class Settings(BaseSettings):
     caption_size: int = Field(
         default=200,
         description="Most tokens of text before a table that join it",
+    )
+    noise_words: int = Field(
+        default=2,
+        description="Most words of a chunk dropped as noise, a page number",
     )
     tokenizer: str = Field(
         default="cl100k_base",

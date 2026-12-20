@@ -1,0 +1,126 @@
+# Standard library imports
+import json
+import logging
+from statistics import mean
+
+# Third-party imports
+from qdrant_client import models
+
+# Local imports
+from common.logs import setup_logging
+from ingestion.config import GOLDEN_DEV, settings
+from ingestion.indexing.embedder import Embedder
+from ingestion.indexing.store import ChunkStore
+from ingestion.models import SearchMode
+
+
+logger = logging.getLogger("ingestion.recall")
+
+# Chunks fetched per question, enough for R@10 in pages
+TOP = 100
+
+
+class RecallCheck:
+    """Measures how well the Qdrant collection finds the answer pages.
+
+    For every dev question with evidence it
+    1. ranks the chunks of all reports by dense, BM25 and hybrid search
+    2. turns the chunks into pages, in the order they first appear
+    3. scores the pages against the evidence pages
+
+    Only search is measured: no reranker, no filters, no LLM
+    """
+
+    def __init__(self) -> None:
+        self.embedder = Embedder()
+        self.client = ChunkStore().client
+
+    def run(self) -> None:
+        lines = GOLDEN_DEV.read_text(encoding="utf-8").splitlines()
+        questions = [
+            question
+            for question in map(json.loads, lines)
+            if question["evidence"]
+        ]
+        vectors = self.embedder.embed([q["question"] for q in questions])
+        logger.info(
+            f"Checking {len(questions)} dev questions against"
+            f" {settings.collection}"
+        )
+
+        for mode in SearchMode:
+            scores: list[dict[str, float]] = []
+
+            for question, vector in zip(questions, vectors, strict=True):
+                pages = self.pages(mode, question["question"], vector)
+                evidence = {
+                    (e["doc_name"], e["page"]) for e in question["evidence"]
+                }
+                first = next(
+                    (
+                        rank
+                        for rank, page in enumerate(pages)
+                        if page in evidence
+                    ),
+                    None,
+                )
+                score = {"MRR": 0.0 if first is None else 1 / (first + 1)}
+                for k in (1, 5, 10):
+                    found = evidence & set(pages[:k])
+                    score[f"R@{k}"] = len(found) / len(evidence)
+                scores.append(score)
+
+            logger.info(
+                f"{mode}: "
+                + ", ".join(
+                    f"{name} {mean(s[name] for s in scores):.3f}"
+                    for name in scores[0]
+                )
+            )
+
+    def pages(
+        self,
+        mode: SearchMode,
+        text: str,
+        vector: list[float],
+    ) -> list[tuple[str, int]]:
+        """Pages of the top chunks, best first, each page once."""
+        dense = models.Prefetch(query=vector, limit=TOP)
+        bm25 = models.Prefetch(
+            query=models.TextQuery(text=models.TextQueryInput(query=text)),
+            using="embed_text",
+            limit=TOP,
+        )
+        match mode:
+            case SearchMode.DENSE:
+                query, using, prefetch = dense.query, None, None
+            case SearchMode.BM25:
+                query, using, prefetch = bm25.query, "embed_text", None
+            case SearchMode.HYBRID:
+                query = models.FusionQuery(fusion=models.Fusion.RRF)
+                using, prefetch = None, [dense, bm25]
+
+        points = self.client.query_points(
+            settings.collection,
+            query=query,
+            using=using,
+            prefetch=prefetch,
+            limit=TOP,
+            with_payload=["doc_name", "page"],
+        ).points
+
+        pages = [
+            (p.payload["doc_name"], p.payload["page"])
+            for p in points
+            if p.payload
+        ]
+
+        return list(dict.fromkeys(pages))
+
+
+if __name__ == "__main__":
+    setup_logging("ingestion")
+
+    # The Qdrant client logs every request at INFO
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    RecallCheck().run()

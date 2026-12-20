@@ -20,6 +20,14 @@ class ReportStatus(StrEnum):
     FAILED = "failed"
 
 
+class SearchMode(StrEnum):
+    """How the recall check ranks the chunks for a question."""
+
+    DENSE = "dense"
+    BM25 = "bm25"
+    HYBRID = "hybrid"
+
+
 class Block(BaseModel):
     """One paragraph, heading or table of a parsed report."""
 
