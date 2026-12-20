@@ -116,3 +116,10 @@ def test_chunks_get_metadata_context_and_embed_text(
     describer.pages = []
     contextualize.ReportContextualizer().run()
     assert describer.pages == []
+
+    # A report chunked differently is described again
+    (tmp_path / "chunks" / "report.jsonl").write_text(
+        chunks[1].model_dump_json() + "\n", encoding="utf-8"
+    )
+    contextualize.ReportContextualizer().run()
+    assert describer.pages == ["Revenue grew"]

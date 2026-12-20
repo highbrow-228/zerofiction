@@ -25,8 +25,9 @@ class ReportContextualizer:
     3. writes the chunks with the metadata, context and text to embed
 
     Needs vLLM running, all reports share its request slots
-    A report already in data/context is skipped, so a stopped run
-    goes on where it was, delete a report's file to describe it again
+    A report already in data/context with the same chunks is skipped
+    so a stopped run goes on where it was
+    a report chunked differently since is described again
     A report that fails is logged with its traceback and skipped
     the run then ends with exit code 1
     """
@@ -40,9 +41,18 @@ class ReportContextualizer:
     async def describe_all(self) -> None:
         CONTEXT_DIR.mkdir(parents=True, exist_ok=True)
         reports = sorted(CHUNKS_DIR.glob("*.jsonl"))
-        todo = [
-            path for path in reports if not (CONTEXT_DIR / path.name).exists()
-        ]
+        todo: list[Path] = []
+        for path in reports:
+            out = CONTEXT_DIR / path.name
+            done = out.read_text(encoding="utf-8") if out.exists() else ""
+            chunks = path.read_text(encoding="utf-8")
+            # Read as Chunk, so only the chunk fields are compared
+            if [
+                Chunk.model_validate_json(line) for line in done.splitlines()
+            ] != [
+                Chunk.model_validate_json(line) for line in chunks.splitlines()
+            ]:
+                todo.append(path)
         logger.info(
             f"Describing {len(todo)} reports into {CONTEXT_DIR},"
             f" {len(reports) - len(todo)} were done before"
