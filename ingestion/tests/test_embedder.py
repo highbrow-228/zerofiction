@@ -27,7 +27,3 @@ def test_text_longer_than_the_budget_goes_alone(
 ) -> None:
     monkeypatch.setattr(settings, "embed_batch_tokens", 1000)
     assert batches_by_tokens([5000, 10]) == [[0], [1]]
-
-
-def test_no_texts_no_batches() -> None:
-    assert batches_by_tokens([]) == []

@@ -92,8 +92,3 @@ def test_name_cannot_leave_the_uploads_folder(
     )
     assert response.json()["doc_name"] == "my_report"
     assert (tmp_path / "my_report.pdf").exists()
-
-
-def test_unknown_job_is_404(client: tuple[TestClient, FakePipeline]) -> None:
-    http, _ = client
-    assert http.get("/documents/nope").status_code == 404

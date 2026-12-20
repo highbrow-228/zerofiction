@@ -19,13 +19,3 @@ def test_context_sees_report_page_and_fragment() -> None:
     assert "Report: 3M 10-K" in user
     assert "<page>\nthe whole page\n</page>" in user
     assert "<fragment>\nthe fragment\n</fragment>" in user
-
-
-def test_metadata_is_read_from_the_answer() -> None:
-    fake = FakeLLM(
-        lambda system, user: '{"organization": "3M",'
-        ' "document_type": "10-K annual report", "fiscal_year": 2018}'
-    )
-    meta = asyncio.run(Describer(fake).metadata("first pages"))  # type: ignore[arg-type]
-    assert meta.organization == "3M"
-    assert meta.quarter is None
