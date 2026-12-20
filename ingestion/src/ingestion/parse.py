@@ -36,6 +36,8 @@ class ReportParser:
     1. parses the PDF with Docling, or loads the report parsed before
     2. writes the report as Markdown
 
+    A report already in data/parsed as Markdown is skipped
+    delete its .md to write it again, its .json to parse it again
     A report that fails is logged with its traceback and skipped
     the run then ends with exit code 1
     """
@@ -49,11 +51,18 @@ class ReportParser:
     def run(self) -> None:
         PARSED_DIR.mkdir(parents=True, exist_ok=True)
         pdfs = sorted((DATA_DIR / "pdfs").glob("*.pdf"))
-        logger.info(f"Parsing {len(pdfs)} reports into {PARSED_DIR}")
-        progress = Progress(len(pdfs))
+        todo = [
+            pdf for pdf in pdfs
+            if not (PARSED_DIR / f"{pdf.stem}.md").exists()
+        ]
+        logger.info(
+            f"Parsing {len(todo)} reports into {PARSED_DIR},"
+            f" {len(pdfs) - len(todo)} were done before"
+        )
+        progress = Progress(len(todo))
         failed: list[str] = []
 
-        for pdf in pdfs:
+        for pdf in todo:
             try:
                 self.write_markdown(pdf)
                 status = ReportStatus.DONE
@@ -67,7 +76,7 @@ class ReportParser:
 
             logger.info(f"{progress.step()} {pdf.stem} {status}")
 
-        logger.info(f"Parsed {len(pdfs)} reports in {progress.elapsed()}")
+        logger.info(f"Parsed {len(todo)} reports in {progress.elapsed()}")
         if failed:
             logger.error(f"{len(failed)} reports failed: {', '.join(failed)}")
             raise SystemExit(1)
