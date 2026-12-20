@@ -19,7 +19,7 @@ LONG = "word " * (settings.chunk_size * 3 // 2)
 
 REPORT = f"""<!-- page 1 -->
 
-Cover page
+Cover page of the annual report of the company for fiscal 2022
 
 <!-- page 2 -->
 
@@ -34,15 +34,20 @@ In millions
 
 <!-- page 3 -->
 
-Notes follow
+Notes to the financial statements follow on this page and on the pages
+after it, one note for each line of the balance sheet
 
 {LONG}
 
 <!-- page 4 -->
 
-First note
+First note on how revenue is recognized
 
-Second note
+Second note on leases
+
+<!-- page 5 -->
+
+- 35 -
 """
 
 
@@ -64,11 +69,17 @@ def test_table_is_one_chunk_with_its_caption() -> None:
     assert tables[0].text.endswith("| Debt | 500 |")
 
 
+def test_page_number_alone_is_dropped() -> None:
+    assert all("- 35 -" not in chunk.text for chunk in chunk_report())
+
+
 def test_text_merges_within_page_up_to_size() -> None:
     texts = [chunk for chunk in chunk_report() if chunk.kind == BlockKind.TEXT]
-    assert texts[0].text == "Cover page"
-    assert texts[1].text == "Notes follow"
-    assert texts[-1].text == "First note\n\nSecond note"
+    assert texts[0].text.startswith("Cover page")
+    assert texts[1].text.startswith("Notes to the financial statements")
+    assert texts[-1].text == (
+        "First note on how revenue is recognized\n\nSecond note on leases"
+    )
     encoding = tiktoken.get_encoding(settings.tokenizer)
     assert all(
         len(encoding.encode(chunk.text)) <= settings.chunk_size

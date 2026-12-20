@@ -1,4 +1,5 @@
 # Standard library imports
+import re
 from collections.abc import Iterable
 from itertools import groupby
 
@@ -18,6 +19,8 @@ class Chunker:
     the texts of one page are merged up to chunk_size tokens
     a table is always one chunk, with the short text right before it
     that text is usually its caption or units
+    a chunk of noise_words or fewer is dropped: a page number, a "None."
+    shorter chunks are kept, joining them to a neighbour hurt retrieval
     docs/experiments has the retrieval tests behind these rules
     """
 
@@ -51,6 +54,8 @@ class Chunker:
             chunks += [
                 Chunk(doc_name=doc_name, **block.model_dump())
                 for block in self.merge(texts) + tables
+                # Runs of letters or digits, so "- 35 -" is one word
+                if len(re.findall(r"[^\W_]+", block.text)) > settings.noise_words
             ]
 
         return chunks
