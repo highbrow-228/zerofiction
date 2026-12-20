@@ -85,20 +85,20 @@ class RecallCheck:
         vector: list[float],
     ) -> list[tuple[str, int]]:
         """Pages of the top chunks, best first, each page once."""
-        dense = models.Prefetch(query=vector, limit=TOP)
-        bm25 = models.Prefetch(
-            query=models.TextQuery(text=models.TextQueryInput(query=text)),
-            using="embed_text",
-            limit=TOP,
-        )
+        bm25 = models.TextQuery(text=models.TextQueryInput(query=text))
+
         match mode:
             case SearchMode.DENSE:
-                query, using, prefetch = dense.query, None, None
+                query, using, prefetch = vector, None, None
             case SearchMode.BM25:
-                query, using, prefetch = bm25.query, "embed_text", None
+                query, using, prefetch = bm25, "embed_text", None
             case SearchMode.HYBRID:
                 query = models.FusionQuery(fusion=models.Fusion.RRF)
-                using, prefetch = None, [dense, bm25]
+                using = None
+                prefetch = [
+                    models.Prefetch(query=vector, limit=TOP),
+                    models.Prefetch(query=bm25, using="embed_text", limit=TOP),
+                ]
 
         points = self.client.query_points(
             settings.collection,
