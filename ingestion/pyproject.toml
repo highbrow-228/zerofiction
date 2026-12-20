@@ -3,10 +3,32 @@ name = "ingestion"
 version = "0.1.0"
 description = "Offline indexing: PDF parsing, chunking, contextual descriptions, embeddings"
 requires-python = "==3.12.*"
-dependencies = ["common"]
+dependencies = [
+    "common",
+    "docling-core>=2.110.0",
+    "fastapi>=0.168.1",
+    "langchain-text-splitters>=1.2.0",
+    "llm",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "python-multipart>=0.0.37",
+    "qdrant-client>=1.20.1",
+    "tiktoken>=0.14.0",
+    "uvicorn[standard]>=0.58.0",
+]
+
+[project.optional-dependencies]
+parse = [
+    "docling>=2.159.1",
+    "onnxruntime>=1.32.0",
+]
+embed = [
+    "sentence-transformers>=6.3.0",
+]
 
 [tool.uv.sources]
 common = { workspace = true }
+llm = { workspace = true }
 
 [build-system]
 requires = ["uv_build>=0.12.8,<0.13"]

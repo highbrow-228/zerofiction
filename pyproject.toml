@@ -8,6 +8,8 @@ dependencies = []
 
 [tool.uv]
 package = false
+# Keeps the package cache inside the project so deleting .cache removes it
+cache-dir = ".cache/uv"
 
 [tool.uv.workspace]
 members = ["packages/*", "services/*", "ingestion", "evals"]
@@ -30,7 +32,7 @@ import_heading_firstparty = "Local imports"
 import_heading_localfolder = "Local folder imports"
 # Workspace members are installed into .venv
 # so isort would call them third-party
-known_first_party = ["common", "api", "rag_agent", "mcp_server", "ui", "ingestion", "config", "models"]
+known_first_party = ["common", "llm", "api", "rag_agent", "mcp_server", "ui", "ingestion", "config", "models"]
 multi_line_output = 3
 include_trailing_comma = true
 force_grid_wrap = 0

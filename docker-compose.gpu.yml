@@ -5,3 +5,64 @@ name: zerofiction-gpu
 include:
   - path: infra/vllm/compose.yml
     env_file: infra/vllm/.env
+
+services:
+  base:
+    build:
+      context: .
+      dockerfile: infra/docker/base.Dockerfile
+    image: zerofiction-base
+    profiles: ["base"]
+  ingestion: &ingestion
+    image: zerofiction-ingestion
+    build:
+      context: .
+      dockerfile: ingestion/Dockerfile
+      additional_contexts:
+        base: service:base
+    profiles: ["jobs"]
+    # Host user, so data/ and .cache are not owned by root
+    user: "${UID:-1000}:${GID:-1000}"
+    env_file: .env
+    environment:
+      XDG_CACHE_HOME: /cache
+      HOME: /cache/home
+      INGESTION_OCR_MODEL_DIR: /cache/rapidocr
+      TIKTOKEN_CACHE_DIR: /cache/tiktoken
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./.cache:/cache
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  # POST /documents runs one PDF through parse, chunk, context and index
+  # vLLM is in this project, Qdrant is published on the host
+  ingestion-api:
+    <<: *ingestion
+    profiles: ["api"]
+    command: ["python", "-m", "ingestion.api"]
+    environment:
+      XDG_CACHE_HOME: /cache
+      HOME: /cache/home
+      INGESTION_OCR_MODEL_DIR: /cache/rapidocr
+      TIKTOKEN_CACHE_DIR: /cache/tiktoken
+      LLM_BASE_URL: http://vllm:8000/v1
+      INGESTION_QDRANT_URL: http://host.docker.internal:6333
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${INGESTION_API_PORT:-8002}:8000"
+    depends_on:
+      vllm:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5

@@ -10,9 +10,12 @@ services:
     ports:
       - "127.0.0.1:${VLLM_PORT}:8000"
     ipc: host # PyTorch shares memory between processes
+    user: "${UID:-1000}:${GID:-1000}" # Host user, so files in .cache are not owned by root
+    environment:
+      XDG_CACHE_HOME: /cache
+      HOME: /cache/home
     volumes:
-      - hf_cache:/root/.cache/huggingface
-      - vllm_cache:/root/.cache/vllm
+      - ../../.cache:/cache
     deploy:
       resources:
         reservations:
@@ -26,7 +29,3 @@ services:
       timeout: 3s
       retries: 5
       start_period: 15m
-
-volumes:
-  hf_cache:
-  vllm_cache:

@@ -223,7 +223,13 @@ __marimo__/
 .streamlit/secrets.toml
 
 # Local notes, not published yet
-/docs/
+# experiment write-ups are public
+/docs/*
+!/docs/experiments/
 
 # Downloaded FinanceBench files
 /data/
+
+# Caches of uv, Hugging Face models and vLLM
+.cache/
+logs/
