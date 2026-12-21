@@ -42,7 +42,7 @@ Needs an NVIDIA GPU with 16 GB and the [NVIDIA Container Toolkit](https://docs.n
 make index
 ```
 
-It parses the PDFs, splits them into chunks, adds an LLM context line to each chunk and writes them into Qdrant. A stopped run goes on where it was. On an RTX 5070 Ti the 84 reports take about 2.5 hours and give 27,401 chunks, for $0.
+It parses the PDFs, splits them into chunks, adds an LLM context line to each chunk and writes them into Qdrant. On an RTX 5070 Ti the 84 reports take 2h50m from scratch and give 27402 chunks: Docling takes 1h22min, the LLM context 1h10min. vLLM prefix caching makes the context about 1.8 times faster, since the chunks of a report share its text. A stopped run goes on where it was, and a repeat run skips the finished steps in 4 minutes.
 
 `make recall` measures search on the dev questions: dense search puts 47% of the answer pages in its top 5. To add one new PDF, start `make ingest-api` and send it with `curl -F file=@report.pdf http://127.0.0.1:8002/documents`.
 
