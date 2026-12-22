@@ -1,7 +1,7 @@
 # zerofiction
 ZeroFiction - LLM agents for financial reports that don't make up numbers: every figure is verified against its source page
 
-The project is at an early stage. For now the stack starts, the API answers `/health` and the reports can be indexed locally; question answering is not there yet.
+The project is at an early stage. For now the stack starts, the reports can be indexed locally and the RAG agent finds the chunks for a question; question answering is not there yet.
 
 ## Quick start
 
@@ -45,6 +45,17 @@ make index
 It parses the PDFs, splits them into chunks, adds an LLM context line to each chunk and writes them into Qdrant. On an RTX 5070 Ti the 84 reports take 2h50m from scratch and give 27402 chunks: Docling takes 1h22min, the LLM context 1h10min. vLLM prefix caching makes the context about 1.8 times faster, since the chunks of a report share its text. A stopped run goes on where it was, and a repeat run skips the finished steps in 4 minutes.
 
 `make recall` measures search on the dev questions: dense search puts 47% of the answer pages in its top 5. To add one new PDF, start `make ingest-api` and send it with `curl -F file=@report.pdf http://127.0.0.1:8002/documents`.
+
+## Search API
+
+`make up` also starts the RAG agent. Other services call it at `http://rag-agent:8003`, from the host it is on the same port. The first start downloads the embedding model, 2.3 GB. It searches the reports `make index` has written to Qdrant.
+
+```bash
+curl http://127.0.0.1:8003/search -H 'Content-Type: application/json' \
+  -d '{"question": "What was the net revenue of 3M in 2018?"}'
+```
+
+The answer is a list of up to 30 chunks, best first, each with its text, report and page. Pages are counted from zero.
 
 ## Data and license
 

@@ -1,0 +1,81 @@
+# Third-party imports
+import pytest
+from llama_index.core.embeddings import MockEmbedding
+from llama_index.core.schema import MetadataMode
+from qdrant_client import QdrantClient
+
+# Local imports
+from ingestion.indexing.store import ChunkStore
+from ingestion.models import BlockKind, ContextChunk
+from rag_agent.config import settings
+from rag_agent.retriever import HybridRetriever
+
+
+def chunk(page: int, text: str) -> ContextChunk:
+    return ContextChunk(
+        doc_name="3M_2018_10K",
+        page=page,
+        section=None,
+        kind=BlockKind.TEXT,
+        text=text,
+        organization="3M",
+        document_type="10-K annual report",
+        fiscal_year=2018,
+        context="[Note] topics",
+        embed_text=f"3M\n\n[Note] topics\n\n{text}",
+    )
+
+
+@pytest.fixture
+def retriever() -> HybridRetriever:
+    """Searches a collection the ingestion itself created."""
+    store = ChunkStore(QdrantClient(":memory:"))
+    store.ensure(size=2)
+    store.replace(
+        "3M_2018_10K",
+        [
+            chunk(0, "net sales grew"),
+            chunk(1, "goodwill impairment"),
+            chunk(2, "legal matters"),
+        ],
+        # MockEmbedding gives [0.5, 0.5], so page 0 is the closest
+        [[1.0, 1.0], [-1.0, -1.0], [1.0, 0.0]],
+    )
+    return HybridRetriever(MockEmbedding(embed_dim=2), store.client)
+
+
+@pytest.mark.parametrize(
+    ("dense_weight", "pages"),
+    [(5.0, [0, 1]), (0.2, [1, 0])],
+)
+def test_weight_decides_between_dense_and_bm25(
+    retriever: HybridRetriever,
+    monkeypatch: pytest.MonkeyPatch,
+    dense_weight: float,
+    pages: list[int],
+) -> None:
+    # Each search gives its best chunk only: dense page 0, BM25 page 1
+    monkeypatch.setattr(settings, "prefetch", 1)
+    monkeypatch.setattr(settings, "dense_weight", dense_weight)
+
+    hits = retriever.retrieve("goodwill")
+    assert [hit.node.metadata["page"] for hit in hits] == pages
+
+
+def test_top_k_cuts_the_answer(
+    retriever: HybridRetriever,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "top_k", 2)
+    assert len(retriever.retrieve("goodwill")) == 2
+
+
+def test_node_keeps_the_source_apart_from_the_llm_context(
+    retriever: HybridRetriever,
+) -> None:
+    node = retriever.retrieve("sales")[0].node
+
+    assert node.text == "net sales grew"
+    assert node.metadata["doc_name"] == "3M_2018_10K"
+    assert node.metadata["fiscal_year"] == 2018
+    assert "[Note]" not in node.get_content(MetadataMode.LLM)

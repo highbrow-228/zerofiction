@@ -3,6 +3,7 @@ import torch
 from sentence_transformers import SentenceTransformer
 
 # Local imports
+from common.config import qdrant_settings
 from ingestion.config import settings
 
 
@@ -11,7 +12,7 @@ class Embedder:
 
     def __init__(self) -> None:
         self.model = SentenceTransformer(
-            settings.embed_model,
+            qdrant_settings.embed_model,
             device=settings.embed_device,
             model_kwargs={"dtype": torch.float16},
         )

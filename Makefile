@@ -23,8 +23,8 @@ up: env
 	docker compose up -d --build
 
 down:
-	docker compose down
 	docker compose -f $(GPU) --profile api down
+	docker compose down
 
 # Downloads FinanceBench questions and their PDFs into data/
 download:
@@ -47,7 +47,7 @@ recall: env
 	docker compose up -d --wait qdrant
 	uv run --package ingestion --extra embed python -m ingestion.recall
 
-# API on 127.0.0.1:8002, POST /documents indexes one new PDF
+# API on INGESTION_PORT, POST /documents indexes one new PDF
 # `make down` stops it and frees the GPU
 ingest-api: env
 	docker compose up -d --wait qdrant

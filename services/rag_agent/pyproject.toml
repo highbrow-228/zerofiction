@@ -3,7 +3,20 @@ name = "rag-agent"
 version = "0.1.0"
 description = "LlamaIndex retrieval agent served over A2A"
 requires-python = "==3.12.*"
-dependencies = ["common"]
+dependencies = [
+    "common",
+    "fastapi>=0.168.1",
+    "llama-index-core>=0.14.26",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "qdrant-client>=1.20.1",
+    "uvicorn[standard]>=0.58.0",
+]
+
+[project.optional-dependencies]
+embed = [
+    "llama-index-embeddings-huggingface>=0.9.0",
+]
 
 [tool.uv.sources]
 common = { workspace = true }

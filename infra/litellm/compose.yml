@@ -2,15 +2,15 @@ services:
   litellm:
     image: ghcr.io/berriai/litellm:${LITELLM_VERSION}
     env_file: .env
-    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    command: ["--config", "/app/config.yaml", "--port", "${LITELLM_PORT:-4000}"]
     ports:
-      - "${LITELLM_PORT}:4000"
+      - "${LITELLM_PUBLISH_HOST:-127.0.0.1}:${LITELLM_PORT:-4000}:${LITELLM_PORT:-4000}"
     volumes:
       - ./config.yaml:/app/config.yaml:ro
     # Readiness only, it does not call the models
     # /health would send a paid request to every model
     healthcheck:
-      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4000/health/readiness')"]
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:${LITELLM_PORT:-4000}/health/readiness')"]
       interval: 10s
       timeout: 3s
       retries: 5

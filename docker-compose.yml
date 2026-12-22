@@ -1,3 +1,6 @@
+# docker-compose.gpu.yml joins the network zerofiction_default
+name: zerofiction
+
 # Each infra service keeps its compose file and values in infra/<service>
 # its .env feeds the ${...} values of that file only
 include:
@@ -24,9 +27,38 @@ services:
         base: service:base
     env_file: .env
     ports:
-      - "${API_PORT:-8000}:${API_PORT:-8000}"
+      - "${API_PUBLISH_HOST:-0.0.0.0}:${API_PORT:-8000}:${API_PORT:-8000}"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; from api.config import settings; urllib.request.urlopen(f'http://localhost:{settings.port}/health')"]
       interval: 10s
       timeout: 3s
       retries: 5
+
+  rag-agent:
+    build:
+      context: .
+      dockerfile: services/rag_agent/Dockerfile
+      additional_contexts:
+        base: service:base
+    # Host user, so logs/ and .cache are not owned by root
+    user: "${UID:-1000}:${GID:-1000}"
+    env_file: .env
+    environment:
+      XDG_CACHE_HOME: /cache
+      HOME: /cache/home
+      QDRANT_URL: http://qdrant:${QDRANT_PORT:-6333}
+    volumes:
+      - ./logs:/app/logs
+      - ./.cache:/cache
+    ports:
+      - "${RAG_PUBLISH_HOST:-127.0.0.1}:${RAG_PORT:-8003}:${RAG_PORT:-8003}"
+    depends_on:
+      qdrant:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; from rag_agent.config import settings; urllib.request.urlopen(f'http://localhost:{settings.port}/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      # The first start downloads the embedding model, 2.3 GB
+      start_period: 15m

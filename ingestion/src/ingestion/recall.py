@@ -7,8 +7,9 @@ from statistics import mean
 from qdrant_client import models
 
 # Local imports
+from common.config import qdrant_settings
 from common.logs import setup_logging
-from ingestion.config import GOLDEN_DEV, settings
+from ingestion.config import GOLDEN_DEV
 from ingestion.indexing.embedder import Embedder
 from ingestion.indexing.store import ChunkStore
 from ingestion.models import SearchMode
@@ -45,7 +46,7 @@ class RecallCheck:
         vectors = self.embedder.embed([q["question"] for q in questions])
         logger.info(
             f"Checking {len(questions)} dev questions against"
-            f" {settings.collection}"
+            f" {qdrant_settings.collection}"
         )
 
         for mode in SearchMode:
@@ -101,7 +102,7 @@ class RecallCheck:
                 ]
 
         points = self.client.query_points(
-            settings.collection,
+            qdrant_settings.collection,
             query=query,
             using=using,
             prefetch=prefetch,

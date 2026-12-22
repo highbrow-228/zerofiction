@@ -3,9 +3,10 @@ import logging
 from pathlib import Path
 
 # Local imports
+from common.config import qdrant_settings
 from common.logs import setup_logging
 from common.progress import Progress
-from ingestion.config import CONTEXT_DIR, settings
+from ingestion.config import CONTEXT_DIR
 from ingestion.indexing.embedder import Embedder
 from ingestion.indexing.store import ChunkStore
 from ingestion.models import ContextChunk, ReportStatus
@@ -31,14 +32,14 @@ class ReportIndexer:
         self.store = ChunkStore()
 
         size = self.embedder.model.get_embedding_dimension()
-        assert size, f"{settings.embed_model} has no fixed vector size"
+        assert size, f"{qdrant_settings.embed_model} has no fixed vector size"
         self.store.ensure(size)
 
     def run(self) -> None:
         reports = sorted(CONTEXT_DIR.glob("*.jsonl"))
         logger.info(
             f"Indexing {len(reports)} reports into"
-            f" {settings.collection} at {settings.qdrant_url}"
+            f" {qdrant_settings.collection} at {qdrant_settings.url}"
         )
         progress = Progress(len(reports))
         total = 0

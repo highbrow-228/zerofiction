@@ -22,6 +22,15 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    host: str = Field(
+        default="0.0.0.0",
+        description="Interface uvicorn binds to, 0.0.0.0 in Docker",
+    )
+    port: int = Field(
+        default=8002,
+        description="Port uvicorn listens on, also the published port",
+    )
+
     chunk_size: int = Field(
         default=512,
         description="Most tokens in one text chunk, a table stays whole",
@@ -52,18 +61,6 @@ class Settings(BaseSettings):
         description="Most tokens of a chunk in a prompt, a big table is cut",
     )
 
-    qdrant_url: str = Field(
-        default="http://localhost:6333",
-        description="Qdrant the chunks are written to",
-    )
-    collection: str = Field(
-        default="chunks",
-        description="Qdrant collection of all reports",
-    )
-    embed_model: str = Field(
-        default="BAAI/bge-m3",
-        description="sentence-transformers model of the dense vectors",
-    )
     embed_device: Literal["cpu", "cuda"] = Field(
         default="cuda",
         description="Where the embedding model runs",

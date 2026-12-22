@@ -3,12 +3,13 @@ services:
     image: vllm/vllm-openai:${VLLM_VERSION}
     command:
       - ${VLLM_MODEL}
+      - --port=${VLLM_PORT:-8001}
       - --revision=${VLLM_REVISION}
       - --max-model-len=${VLLM_MAX_MODEL_LEN}
       - --gpu-memory-utilization=${VLLM_GPU_MEMORY_UTILIZATION}
       - --default-chat-template-kwargs={"enable_thinking":false}
     ports:
-      - "127.0.0.1:${VLLM_PORT}:8000"
+      - "${VLLM_PUBLISH_HOST:-127.0.0.1}:${VLLM_PORT:-8001}:${VLLM_PORT:-8001}"
     ipc: host # PyTorch shares memory between processes
     user: "${UID:-1000}:${GID:-1000}" # Host user, so files in .cache are not owned by root
     environment:
@@ -24,7 +25,7 @@ services:
               count: 1
               capabilities: [gpu]
     healthcheck:
-      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:${VLLM_PORT:-8001}/health')"]
       interval: 10s
       timeout: 3s
       retries: 5

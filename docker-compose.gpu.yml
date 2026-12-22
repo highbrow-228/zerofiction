@@ -42,7 +42,6 @@ services:
               capabilities: [gpu]
 
   # POST /documents runs one PDF through parse, chunk, context and index
-  # vLLM is in this project, Qdrant is published on the host
   ingestion-api:
     <<: *ingestion
     profiles: ["api"]
@@ -52,17 +51,21 @@ services:
       HOME: /cache/home
       INGESTION_OCR_MODEL_DIR: /cache/rapidocr
       TIKTOKEN_CACHE_DIR: /cache/tiktoken
-      LLM_BASE_URL: http://vllm:8000/v1
-      INGESTION_QDRANT_URL: http://host.docker.internal:6333
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      LLM_BASE_URL: http://vllm:${VLLM_PORT:-8001}/v1
+      QDRANT_URL: http://qdrant:${QDRANT_PORT:-6333}
+    networks: [default, zerofiction]
     ports:
-      - "127.0.0.1:${INGESTION_API_PORT:-8002}:8000"
+      - "${INGESTION_PUBLISH_HOST:-127.0.0.1}:${INGESTION_PORT:-8002}:${INGESTION_PORT:-8002}"
     depends_on:
       vllm:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; from ingestion.config import settings; urllib.request.urlopen(f'http://localhost:{settings.port}/health')"]
       interval: 10s
       timeout: 3s
       retries: 5
+
+networks:
+  zerofiction:
+    name: zerofiction_default
+    external: true

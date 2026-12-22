@@ -6,7 +6,7 @@ from typing import Optional
 from qdrant_client import QdrantClient, models
 
 # Local imports
-from ingestion.config import settings
+from common.config import qdrant_settings
 from ingestion.models import ContextChunk
 
 
@@ -30,15 +30,15 @@ class ChunkStore:
     """
 
     def __init__(self, client: Optional[QdrantClient] = None) -> None:
-        self.client = client or QdrantClient(url=settings.qdrant_url)
+        self.client = client or QdrantClient(url=qdrant_settings.url)
 
     def ensure(self, size: int) -> None:
         """Creates the collection and its payload indexes if missing."""
-        if self.client.collection_exists(settings.collection):
+        if self.client.collection_exists(qdrant_settings.collection):
             return
 
         self.client.create_collection(
-            settings.collection,
+            qdrant_settings.collection,
             vectors_config=models.VectorParams(
                 size=size,
                 distance=models.Distance.COSINE,
@@ -47,7 +47,7 @@ class ChunkStore:
 
         for field, schema in FILTERS.items():
             self.client.create_payload_index(
-                settings.collection,
+                qdrant_settings.collection,
                 field,
                 field_schema=schema,
             )
@@ -55,7 +55,7 @@ class ChunkStore:
         # Qdrant ranks the points by BM25 over this text index
         # so hybrid search needs no second vector
         self.client.create_payload_index(
-            settings.collection,
+            qdrant_settings.collection,
             "embed_text",
             field_schema=models.TextIndexParams(
                 type=models.TextIndexType.TEXT,
@@ -78,7 +78,7 @@ class ChunkStore:
         ]
 
         self.client.upload_points(
-            settings.collection,
+            qdrant_settings.collection,
             [
                 models.PointStruct(
                     id=id_,
@@ -94,7 +94,7 @@ class ChunkStore:
 
         # A report written again may have fewer chunks than before
         self.client.delete(
-            settings.collection,
+            qdrant_settings.collection,
             points_selector=models.Filter(
                 must=[
                     models.FieldCondition(

@@ -7,6 +7,7 @@ import uvicorn
 # Local imports
 from common.logs import setup_logging
 from ingestion.api.endpoints import app
+from ingestion.config import settings
 
 
 setup_logging("ingestion")
@@ -16,7 +17,7 @@ logging.getLogger("httpx2").setLevel(logging.WARNING)
 
 uvicorn.run(
     app, 
-    host="0.0.0.0", 
-    port=8000, 
+    host=settings.host, 
+    port=settings.port, 
     log_config=None
 )
