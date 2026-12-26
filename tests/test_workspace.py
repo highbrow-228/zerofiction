@@ -6,7 +6,16 @@ import pytest
 
 
 @pytest.mark.parametrize(
-    "package", ["common", "api", "rag_agent", "mcp_server", "ui", "ingestion"]
+    "package",
+    [
+        "common",
+        "llm",
+        "api",
+        "rag_agent",
+        "mcp_server",
+        "ui",
+        "ingestion",
+    ],
 )
 def test_package_is_importable(package):
     # __file__ is None for a namespace package, i.e. a bare folder that is not installed.

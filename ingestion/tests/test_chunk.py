@@ -1,6 +1,7 @@
 # Standard library imports
 from collections.abc import Iterable
 from pathlib import Path
+from typing import Optional
 
 # Third-party imports
 import pytest
@@ -107,8 +108,79 @@ def test_failed_report_is_logged_and_skipped(
 
     monkeypatch.setattr(chunker.chunker, "split", split)
 
-    with pytest.raises(SystemExit):
+    with pytest.raises(SystemExit) as stopped:
         chunker.run()
+    assert stopped.value.code == 1
     assert (tmp_path / "chunks" / "b.jsonl").exists()
     assert "a: failed" in caplog.text
     assert "ValueError: broken report" in caplog.text
+
+
+def block(
+    text: str,
+    kind: BlockKind = BlockKind.TEXT,
+    section: Optional[str] = None,
+) -> Block:
+    return Block(page=0, section=section, kind=kind, text=text)
+
+
+def test_full_chunk_is_closed_and_keeps_its_first_section(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Two texts of 3 tokens and the blank line of 1 fill a chunk exactly
+    monkeypatch.setattr(settings, "chunk_size", 7)
+    blocks = [
+        block("one two three", section="Cash"),
+        block("four five six", section="Debt"),
+        block("one two three", section="Sales"),
+        block("four five six", section="Taxes"),
+    ]
+
+    chunks = Chunker().split("report", blocks)
+
+    assert [(chunk.section, chunk.text) for chunk in chunks] == [
+        ("Cash", "one two three\n\nfour five six"),
+        ("Sales", "one two three\n\nfour five six"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("caption_size", "caption"),
+    [
+        # Each text has 3 tokens, so only the last one fits
+        (3, ["four five six"]),
+        # Everything fits, but the text before the heading stays apart
+        (100, ["## Cash", "four five six"]),
+    ],
+)
+def test_caption_stops_at_its_size_or_after_a_heading(
+    monkeypatch: pytest.MonkeyPatch,
+    caption_size: int,
+    caption: list[str],
+) -> None:
+    monkeypatch.setattr(settings, "caption_size", caption_size)
+    table = "| Cash | 1,000 |"
+    blocks = [
+        block("one two three"),
+        *(block(text) for text in caption),
+        block(table, kind=BlockKind.TABLE),
+    ]
+
+    chunks = Chunker().split("report", blocks)
+
+    assert [chunk.text for chunk in chunks] == [
+        "one two three",
+        "\n\n".join([*caption, table]),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("text", "kept"),
+    [("Page 35", []), ("None were issued", ["None were issued"])],
+)
+def test_only_a_chunk_of_two_words_or_fewer_is_noise(
+    text: str,
+    kept: list[str],
+) -> None:
+    chunks = Chunker().split("report", [block(text)])
+    assert [chunk.text for chunk in chunks] == kept

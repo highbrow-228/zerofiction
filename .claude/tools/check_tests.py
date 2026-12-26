@@ -84,11 +84,16 @@ def run_pytest(root: Path, mode: str, tests: list[str]) -> int:
         # A coroutine that was never awaited is a check that never ran
         "-Werror::pytest.PytestUnraisableExceptionWarning",
     ]
-    return subprocess.run(
-        [sys.executable, "-c", RUNNER, mode, *options, *tests],
-        cwd=root,
-        env=env,
-    ).returncode
+    try:
+        return subprocess.run(
+            [sys.executable, "-c", RUNNER, mode, *options, *tests],
+            cwd=root,
+            env=env,
+            timeout=300,
+        ).returncode
+    except subprocess.TimeoutExpired:
+        print("The tests hang, stopped after 300s.")
+        return 124
 
 
 def run(root: Path, tests: list[str]) -> int:
@@ -119,7 +124,8 @@ def break_code(
 
     broken = code.replace(old, new)
     try:
-        compile(broken, name, "exec")
+        if file.suffix == ".py":
+            compile(broken, name, "exec")
     except SyntaxError as error:
         print(f"INVALID: the broken code does not compile, {error}")
         return 2

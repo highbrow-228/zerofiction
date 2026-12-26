@@ -31,3 +31,27 @@ def test_splits_have_the_same_mix():
         for name in ("dev.jsonl", "test.jsonl")
     )
     assert dev == test
+
+
+def test_each_split_has_75_questions_and_5_traps():
+    # The numbers of golden_a/README.md
+    for name in ("dev.jsonl", "test.jsonl"):
+        kinds = Counter(
+            "trap" if row["id"].startswith("trap_") else row["question_type"]
+            for row in load(name)
+        )
+        assert kinds == {
+            "metrics-generated": 25,
+            "domain-relevant": 25,
+            "novel-generated": 25,
+            "trap": 5,
+        }
+
+
+def test_only_traps_have_no_answer_and_no_evidence():
+    rows = load("dev.jsonl") + load("test.jsonl")
+    traps = [row for row in rows if row["question_type"].startswith("trap-")]
+    others = [row for row in rows if row not in traps]
+
+    assert [(t["answer"], t["evidence"]) for t in traps] == [(None, [])] * 10
+    assert all(row["answer"] and row["evidence"] for row in others)

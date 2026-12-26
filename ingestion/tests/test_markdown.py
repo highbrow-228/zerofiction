@@ -145,3 +145,39 @@ def test_text_inside_picture_is_kept() -> None:
         parent=picture,
     )
     assert "Net revenues 3,592,216" in MarkdownWriter(doc).write()
+
+
+def test_row_equal_to_the_one_in_its_place_is_kept() -> None:
+    doc = make_report(
+        [
+            [["Item", "2022"], ["Other", "1"], ["Total", "5"]],
+            [["Debt", "2"], ["Other", "1"], ["Total", "3"]],
+        ]
+    )
+    # Only rows repeated from the top are a header
+    assert (
+        "| Total | 5 |\n| Debt | 2 |\n| Other | 1 |\n| Total | 3 |"
+        in MarkdownWriter(doc).write()
+    )
+
+
+def test_running_header_is_dropped_on_every_page() -> None:
+    doc = DoclingDocument(name="report")
+    for page_no in (1, 2, 3):
+        doc.add_page(page_no=page_no, size=Size(width=1, height=1))
+        doc.add_heading(text="Table of Contents", prov=prov(page_no))
+        doc.add_text(
+            label=DocItemLabel.TEXT,
+            text=f"Note {page_no}",
+            prov=prov(page_no),
+        )
+    assert MarkdownWriter(doc).write() == (
+        "<!-- page 1 -->\n\n## Table of Contents\n\nNote 1\n\n"
+        "<!-- page 2 -->\n\nNote 2\n\n"
+        "<!-- page 3 -->\n\nNote 3\n"
+    )
+
+
+def test_line_break_and_pipe_stay_inside_their_cell() -> None:
+    doc = make_report([[["Item", "2022"], ["Cash\nand | bank", "1"]]])
+    assert "| Cash and \\| bank | 1 |\n" in MarkdownWriter(doc).write()

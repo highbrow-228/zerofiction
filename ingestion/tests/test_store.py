@@ -2,7 +2,7 @@
 from qdrant_client import QdrantClient
 
 # Local imports
-from common.config import qdrant_settings
+from common.config.qdrant import qdrant_settings
 from ingestion.indexing.store import ChunkStore
 from ingestion.models import BlockKind, ContextChunk
 
@@ -42,3 +42,51 @@ def test_report_written_again_replaces_its_points() -> None:
     names = sorted(point.payload["doc_name"] for point in points)
     assert names == ["a", "b", "b"]
     assert {point.payload["fiscal_year"] for point in points} == {2018}
+
+
+def test_report_written_again_has_its_new_chunks() -> None:
+    store = ChunkStore(QdrantClient(":memory:"))
+    store.ensure(size=4)
+    store.replace("a", chunks("a", 1), vectors(1))
+    [restated] = chunks("a", 1)
+    restated.text = "Net sales, restated"
+
+    store.replace("a", [restated], vectors(1))
+
+    [point], _ = store.client.scroll(qdrant_settings.collection, limit=10)
+    assert point.payload == {
+        "doc_name": "a",
+        "page": 0,
+        "section": None,
+        "kind": "text",
+        "text": "Net sales, restated",
+        "organization": "3M",
+        "document_type": "10-K annual report",
+        "fiscal_year": 2018,
+        "quarter": None,
+        "context": "[Note] topics",
+        "embed_text": "3M\n\n[Note] topics\n\ntext 0",
+    }
+
+
+def test_report_without_chunks_leaves_no_old_points() -> None:
+    store = ChunkStore(QdrantClient(":memory:"))
+    store.ensure(size=4)
+    store.replace("a", chunks("a", 2), vectors(2))
+    store.replace("b", chunks("b", 1), vectors(1))
+
+    store.replace("a", [], [])
+
+    points, _ = store.client.scroll(qdrant_settings.collection, limit=10)
+    assert [point.payload["doc_name"] for point in points] == ["b"]
+
+
+def test_second_run_keeps_the_collection() -> None:
+    client = QdrantClient(":memory:")
+    store = ChunkStore(client)
+    store.ensure(size=4)
+    store.replace("a", chunks("a", 2), vectors(2))
+
+    ChunkStore(client).ensure(size=4)
+
+    assert client.count(qdrant_settings.collection).count == 2

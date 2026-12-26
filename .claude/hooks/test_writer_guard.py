@@ -14,10 +14,13 @@ from pathlib import Path
 TESTS = re.compile(
     r"(tests|evals/tests|ingestion/tests|(packages|services)/[^/]+/tests)/.+"
 )
+# Where a command starts, so words inside an argument do not count
+START = r"(?:^|[\n;&|(])\s*"
 FORBIDDEN = {
-    "writes to git": r"\bgit\b[^|;&\n]*\s(add|commit|push|pull|checkout"
+    "writes to git": START
+    + r"git(\s+-\S+(\s+[^\s-]\S*)?)*\s+(add|commit|push|pull|checkout"
     r"|switch|restore|stash|merge|rebase|reset|tag|clean|rm|mv|apply)\b",
-    "starts containers": r"\b(docker|make)\s",
+    "starts containers": START + r"(docker|make)\b",
     "changes dependencies": r"\buv\s+(add|remove|sync|lock|pip)\b"
     r"|\bpip\s+install\b",
     "edits files in place, use check_tests.py break": r"\bsed\b[^|;&\n]*\s"
