@@ -44,8 +44,9 @@ class ReportContextualizer:
         todo: list[Path] = []
         for path in reports:
             out = CONTEXT_DIR / path.name
-            done = out.read_text(encoding="utf-8") if out.exists() else ""
-            chunks = path.read_text(encoding="utf-8")
+            # str.splitlines would also cut at U+2028 inside a text
+            done = out.read_bytes() if out.exists() else b""
+            chunks = path.read_bytes()
             # Read as Chunk, so only the chunk fields are compared
             if [
                 Chunk.model_validate_json(line) for line in done.splitlines()
@@ -86,7 +87,7 @@ class ReportContextualizer:
             raise SystemExit(1)
 
     async def describe(self, path: Path) -> tuple[str, list[ContextChunk]]:
-        lines = path.read_text(encoding="utf-8").splitlines()
+        lines = path.read_bytes().splitlines()
         chunks = [Chunk.model_validate_json(line) for line in lines]
         out = CONTEXT_DIR / path.name
 

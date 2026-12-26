@@ -6,6 +6,7 @@ import pytest
 
 # Local imports
 from ingestion import contextualize
+from ingestion.config import settings
 from ingestion.contextual.describer import report_header
 from ingestion.models import BlockKind, Chunk, ContextChunk, DocMeta
 
@@ -25,8 +26,10 @@ class FakeDescriber:
 
     def __init__(self) -> None:
         self.pages: list[str] = []
+        self.first_pages: list[str] = []
 
     async def metadata(self, first_pages: str) -> DocMeta:
+        self.first_pages.append(first_pages)
         return DocMeta(
             organization="3M",
             document_type="10-K annual report",
@@ -95,6 +98,7 @@ def test_chunks_get_metadata_context_and_embed_text(
     monkeypatch.setattr(contextualize, "CONTEXT_DIR", tmp_path / "context")
     describer = FakeDescriber()
     monkeypatch.setattr(contextualize, "Describer", lambda: describer)
+    monkeypatch.setattr(settings, "meta_pages", 1)
 
     contextualize.ReportContextualizer().run()
 
@@ -109,6 +113,8 @@ def test_chunks_get_metadata_context_and_embed_text(
         "[Note] Revenue grew\n\n"
         "Revenue grew"
     )
+    # The metadata comes from the first page only, as meta_pages says
+    assert describer.first_pages == ["Cover page"]
     # Each chunk is described with its own page
     assert describer.pages == ["Cover page", "Revenue grew"]
 
@@ -123,3 +129,70 @@ def test_chunks_get_metadata_context_and_embed_text(
     )
     contextualize.ReportContextualizer().run()
     assert describer.pages == ["Revenue grew"]
+
+
+def write_report(folder: Path, name: str, text: str) -> None:
+    """Puts a parsed and chunked report of one page into folder."""
+    chunk = Chunk(
+        doc_name=name,
+        page=0,
+        section=None,
+        kind=BlockKind.TEXT,
+        text=text,
+    )
+    (folder / f"{name}.md").write_text(
+        f"<!-- page 1 -->\n\n{text}\n", encoding="utf-8"
+    )
+    (folder / "chunks").mkdir(exist_ok=True)
+    (folder / "chunks" / f"{name}.jsonl").write_text(
+        chunk.model_dump_json() + "\n", encoding="utf-8"
+    )
+
+
+class DownDescriber(FakeDescriber):
+    """Loses the connection to vLLM on one of the reports."""
+
+    async def context(self, header: str, page: str, fragment: str) -> str:
+        if fragment == "Debt fell":
+            raise ConnectionError("vLLM is down")
+        return await super().context(header, page, fragment)
+
+
+def test_failed_report_is_skipped_and_described_on_the_next_run(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    write_report(tmp_path, "a", "Debt fell")
+    write_report(tmp_path, "b", "Revenue grew")
+    monkeypatch.setattr(contextualize, "PARSED_DIR", tmp_path)
+    monkeypatch.setattr(contextualize, "CHUNKS_DIR", tmp_path / "chunks")
+    monkeypatch.setattr(contextualize, "CONTEXT_DIR", tmp_path / "context")
+
+    monkeypatch.setattr(contextualize, "Describer", DownDescriber)
+    with pytest.raises(SystemExit) as stopped:
+        contextualize.ReportContextualizer().run()
+    assert stopped.value.code == 1
+    written = [path.name for path in (tmp_path / "context").iterdir()]
+    assert written == ["b.jsonl"]
+
+    describer = FakeDescriber()
+    monkeypatch.setattr(contextualize, "Describer", lambda: describer)
+    contextualize.ReportContextualizer().run()
+    assert describer.pages == ["Debt fell"]
+
+
+def test_line_separator_inside_a_text_does_not_break_the_report(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # JSON keeps U+2028 as it is, a chunk still takes one line of the file
+    write_report(tmp_path, "a", "Revenue\u2028grew")
+    monkeypatch.setattr(contextualize, "PARSED_DIR", tmp_path)
+    monkeypatch.setattr(contextualize, "CHUNKS_DIR", tmp_path / "chunks")
+    monkeypatch.setattr(contextualize, "CONTEXT_DIR", tmp_path / "context")
+    describer = FakeDescriber()
+    monkeypatch.setattr(contextualize, "Describer", lambda: describer)
+
+    contextualize.ReportContextualizer().run()
+
+    assert describer.pages == ["Revenue\u2028grew"]

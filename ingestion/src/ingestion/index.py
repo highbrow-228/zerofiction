@@ -3,7 +3,7 @@ import logging
 from pathlib import Path
 
 # Local imports
-from common.config import qdrant_settings
+from common.config.qdrant import qdrant_settings
 from common.logs import setup_logging
 from common.progress import Progress
 from ingestion.config import CONTEXT_DIR
@@ -73,7 +73,7 @@ class ReportIndexer:
             raise SystemExit(1)
 
     def index(self, path: Path) -> int:
-        lines = path.read_text(encoding="utf-8").splitlines()
+        lines = path.read_bytes().splitlines()
         chunks = [ContextChunk.model_validate_json(line) for line in lines]
         vectors = self.embedder.embed([chunk.embed_text for chunk in chunks])
         self.store.replace(path.stem, chunks, vectors)
