@@ -17,7 +17,7 @@ class Settings(BaseSettings):
         description="Interface uvicorn binds to",
     )
     port: int = Field(
-        default=8000,
+        default=8010,
         description="Port uvicorn listens on, also the published port",
     )
 

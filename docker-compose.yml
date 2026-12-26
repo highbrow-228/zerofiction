@@ -27,7 +27,7 @@ services:
         base: service:base
     env_file: .env
     ports:
-      - "${API_PUBLISH_HOST:-0.0.0.0}:${API_PORT:-8000}:${API_PORT:-8000}"
+      - "${API_PUBLISH_HOST:-0.0.0.0}:${API_PORT:-8010}:${API_PORT:-8010}"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; from api.config import settings; urllib.request.urlopen(f'http://localhost:{settings.port}/health')"]
       interval: 10s
@@ -60,5 +60,5 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
-      # The first start downloads the embedding model, 2.3 GB
+      # The first start downloads the embedding model and the reranker, 2.9GB
       start_period: 15m

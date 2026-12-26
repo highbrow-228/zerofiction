@@ -6,7 +6,7 @@ from typing import Optional
 from qdrant_client import QdrantClient, models
 
 # Local imports
-from common.config import qdrant_settings
+from common.config.qdrant import qdrant_settings
 from ingestion.models import ContextChunk
 
 

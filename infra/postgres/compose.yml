@@ -3,9 +3,9 @@ services:
     image: postgres:${POSTGRES_VERSION}
     env_file: .env
     ports:
-      - "${POSTGRES_PUBLISH_HOST:-127.0.0.1}:${POSTGRES_PORT:-5432}:${POSTGRES_PORT:-5432}"
+      - "${POSTGRES_PUBLISH_HOST:-127.0.0.1}:${POSTGRES_PORT:-5433}:${POSTGRES_PORT:-5433}"
     environment:
-      PGPORT: ${POSTGRES_PORT:-5432}
+      PGPORT: ${POSTGRES_PORT:-5433}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:

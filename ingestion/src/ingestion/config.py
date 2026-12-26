@@ -61,10 +61,6 @@ class Settings(BaseSettings):
         description="Most tokens of a chunk in a prompt, a big table is cut",
     )
 
-    embed_device: Literal["cpu", "cuda"] = Field(
-        default="cuda",
-        description="Where the embedding model runs",
-    )
     embed_max_tokens: int = Field(
         default=8192,
         description="Model tokens of a chunk the embedding sees, bge-m3 max",
@@ -74,10 +70,6 @@ class Settings(BaseSettings):
         description="Padded model tokens in one batch, bounds GPU memory",
     )
 
-    device: Literal["auto", "cpu", "cuda"] = Field(
-        default="cuda",
-        description="Where Docling runs its layout, table and OCR models",
-    )
     num_threads: int = Field(
         default=8,
         description="CPU threads Docling uses to read the PDFs",

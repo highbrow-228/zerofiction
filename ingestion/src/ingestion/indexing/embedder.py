@@ -3,7 +3,8 @@ import torch
 from sentence_transformers import SentenceTransformer
 
 # Local imports
-from common.config import qdrant_settings
+from common.config.qdrant import qdrant_settings
+from common.device import DEVICE
 from ingestion.config import settings
 
 
@@ -13,8 +14,12 @@ class Embedder:
     def __init__(self) -> None:
         self.model = SentenceTransformer(
             qdrant_settings.embed_model,
-            device=settings.embed_device,
-            model_kwargs={"dtype": torch.float16},
+            device=DEVICE,
+            # float16 is 3 times faster on the GPU
+            # and 3 times slower on the CPU
+            model_kwargs={
+                "dtype": torch.float16 if DEVICE == "cuda" else torch.float32
+            },
         )
         self.model.max_seq_length = settings.embed_max_tokens
 

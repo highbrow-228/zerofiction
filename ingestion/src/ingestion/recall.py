@@ -7,7 +7,7 @@ from statistics import mean
 from qdrant_client import models
 
 # Local imports
-from common.config import qdrant_settings
+from common.config.qdrant import qdrant_settings
 from common.logs import setup_logging
 from ingestion.config import GOLDEN_DEV
 from ingestion.indexing.embedder import Embedder
@@ -17,7 +17,7 @@ from ingestion.models import SearchMode
 
 logger = logging.getLogger("ingestion.recall")
 
-# Chunks fetched per question, enough for R@10 in pages
+# Chunks fetched per question, enough for Recall@10 in pages
 TOP = 100
 
 
@@ -68,7 +68,7 @@ class RecallCheck:
                 score = {"MRR": 0.0 if first is None else 1 / (first + 1)}
                 for k in (1, 5, 10):
                     found = evidence & set(pages[:k])
-                    score[f"R@{k}"] = len(found) / len(evidence)
+                    score[f"Recall@{k}"] = len(found) / len(evidence)
                 scores.append(score)
 
             logger.info(

@@ -18,6 +18,7 @@ from docling.document_converter import DocumentConverter, PdfFormatOption
 from docling_core.types.doc import DoclingDocument
 
 # Local imports
+from common.device import DEVICE
 from common.logs import setup_logging
 from common.progress import Progress
 from ingestion.config import PARSED_DIR, settings
@@ -125,7 +126,7 @@ class ReportParser:
             # Heading levels come from bookmarks, numbering and fonts
             heading_hierarchy_options=HeadingHierarchyOptions(enabled=True),
             accelerator_options=AcceleratorOptions(
-                device=settings.device,
+                device=DEVICE,
                 num_threads=settings.num_threads,
             ),
         )

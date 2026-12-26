@@ -11,7 +11,7 @@ class LLMSettings(BaseSettings):
     )
 
     base_url: str = Field(
-        default="http://localhost:8001/v1",
+        default="http://localhost:8011/v1",
         description="OpenAI-compatible API, the local vLLM by default",
     )
     api_key: str = Field(

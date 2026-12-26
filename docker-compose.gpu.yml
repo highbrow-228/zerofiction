@@ -51,7 +51,7 @@ services:
       HOME: /cache/home
       INGESTION_OCR_MODEL_DIR: /cache/rapidocr
       TIKTOKEN_CACHE_DIR: /cache/tiktoken
-      LLM_BASE_URL: http://vllm:${VLLM_PORT:-8001}/v1
+      LLM_BASE_URL: http://vllm:${VLLM_PORT:-8011}/v1
       QDRANT_URL: http://qdrant:${QDRANT_PORT:-6333}
     networks: [default, zerofiction]
     ports:
