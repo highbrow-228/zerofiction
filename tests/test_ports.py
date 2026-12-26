@@ -24,6 +24,7 @@ ROOT = Path(__file__).parents[1]
         ("RAG_PORT", RAGSettings.model_fields["port"].default),
         ("QDRANT_PORT", QdrantSettings.model_fields["url"].default),
         ("VLLM_PORT", LLMSettings.model_fields["base_url"].default),
+        ("LITELLM_PORT", RAGSettings.model_fields["llm_url"].default),
     ],
 )
 def test_compose_and_settings_have_the_same_port(

@@ -12,8 +12,10 @@ from sentence_transformers import CrossEncoder
 from common.config.qdrant import qdrant_settings
 from common.device import DEVICE
 from common.logs import setup_logging
+from llm.client import LLMClient
+from rag_agent.api.answer_service import AnswerService
 from rag_agent.api.endpoints import app
-from rag_agent.api.service import SearchService
+from rag_agent.api.search_service import SearchService
 from rag_agent.config import settings
 from rag_agent.reranker import Reranker
 from rag_agent.retriever import HybridRetriever
@@ -56,6 +58,11 @@ app.state.service = SearchService(
         # Fastest on each device, padding costs more than it saves on the CPU
         batch_size=8 if DEVICE == "cuda" else 1,
     ),
+)
+
+app.state.answers = AnswerService(
+    app.state.service,
+    LLMClient(model=settings.llm_model, base_url=settings.llm_url),
 )
 
 uvicorn.run(app, host=settings.host, port=settings.port, log_config=None)

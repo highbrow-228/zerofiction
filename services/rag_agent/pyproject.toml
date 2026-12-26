@@ -6,7 +6,10 @@ requires-python = "==3.12.*"
 dependencies = [
     "common",
     "fastapi>=0.168.1",
+    "langchain-core>=1.9.5",
     "llama-index-core>=0.14.26",
+    "llm",
+    "openai>=3.74.1",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "qdrant-client>=1.20.1",
@@ -21,6 +24,7 @@ embed = [
 
 [tool.uv.sources]
 common = { workspace = true }
+llm = { workspace = true }
 
 [build-system]
 requires = ["uv_build>=0.12.8,<0.13"]

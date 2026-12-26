@@ -1,7 +1,7 @@
 # zerofiction
 ZeroFiction - LLM agents for financial reports that don't make up numbers: every figure is verified against its source page
 
-The project is at an early stage. For now the stack starts, the reports can be indexed locally and the RAG agent finds the chunks for a question; question answering is not there yet.
+The project is at an early stage. For now the stack starts, the reports can be indexed locally and the RAG agent answers a question with the pages it used; the numbers in an answer are not verified yet.
 
 ## Quick start
 
@@ -24,7 +24,7 @@ You need [uv](https://docs.astral.sh/uv/getting-started/installation/), [Docker]
    ```bash
    make up
    ```
-   > The first run creates the `.env` files from their examples. No API keys are needed at this stage.
+   > The first run creates the `.env` files from their examples. Only answers need an API key, see [Answer API](#answer-api).
 
 4. Check that the API is up:
    ```bash
@@ -65,6 +65,17 @@ Hybrid search finds the chunks, then [gte-reranker-modernbert-base](https://hugg
 | Ryzen 7 9800X3D | 61% | 0.51 | 3.5s. |
 
 The [comparison of 24 rerankers](docs/experiments/2026-12-23-reranker-comparison.md) (in Ukrainian) explains the choice. The image is 19.8GB with CUDA and 4.2GB without.
+
+## Answer API
+
+The RAG agent answers a question from the 30 chunks that search returns. GPT writes the answer through LiteLLM, so this is a paid API call. Put your key into `OPENAI_API_KEY` in `infra/litellm/.env` and run `make up` again. `LLM_API_KEY` in `.env` must be the same as `LITELLM_MASTER_KEY` in `infra/litellm/.env`. Search works without a key.
+
+```bash
+curl http://127.0.0.1:8003/answer -H 'Content-Type: application/json' \
+  -d '{"question": "What was the net revenue of 3M in 2018?"}'
+```
+
+The answer has `text`, `value`, `unit`, `period`, `confidence` and `sources`, a list of reports and pages counted from zero. The model names only the chunks it used, and code turns them into pages, so it cannot make up a page. If the found chunks are not enough, `text` says "I don't have enough context to answer this question" and what is missing, `sources` is empty and `value` is `null`.
 
 ## Data and license
 

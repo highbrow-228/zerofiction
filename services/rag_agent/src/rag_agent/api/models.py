@@ -4,6 +4,9 @@ from typing import Optional
 # Third-party imports
 from pydantic import BaseModel, Field
 
+# Local imports
+from common.models import Claim
+
 
 class SearchRequest(BaseModel):
     """What another service asks the RAG agent to find."""
@@ -33,3 +36,14 @@ class Hit(BaseModel):
         description="LLM line on the chunk's topics, not a source to quote",
     )
     text: str = Field(description="Original text, a table is in Markdown")
+
+
+class Draft(Claim):
+    """What the LLM returns, an Answer has pages instead of fragments."""
+
+    fragments: list[int] = Field(
+        description="Numbers of the fragments the answer is taken from",
+    )
+    missing: Optional[str] = Field(
+        description="What the fragments lack to answer, null if they do not",
+    )

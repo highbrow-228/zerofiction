@@ -52,5 +52,14 @@ class Settings(BaseSettings):
         description="Weight of dense search in the fusion, BM25 has 1",
     )
 
+    llm_url: str = Field(
+        default="http://localhost:4000/v1",
+        description="LiteLLM that sends the questions to the model",
+    )
+    llm_model: str = Field(
+        default="gpt",
+        description="Model that answers, a name in infra/litellm/config.yaml",
+    )
+
 
 settings = Settings()

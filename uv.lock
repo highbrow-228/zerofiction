@@ -2478,7 +2478,10 @@ source = { editable = "services/rag_agent" }
 dependencies = [
     { name = "common" },
     { name = "fastapi" },
+    { name = "langchain-core" },
     { name = "llama-index-core" },
+    { name = "llm" },
+    { name = "openai" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "qdrant-client" },
@@ -2495,8 +2498,11 @@ embed = [
 requires-dist = [
     { name = "common", editable = "packages/common" },
     { name = "fastapi", specifier = ">=0.168.1" },
+    { name = "langchain-core", specifier = ">=1.9.5" },
     { name = "llama-index-core", specifier = ">=0.14.26" },
     { name = "llama-index-embeddings-huggingface", marker = "extra == 'embed'", specifier = ">=0.9.0" },
+    { name = "llm", editable = "packages/llm" },
+    { name = "openai", specifier = ">=3.74.1" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
     { name = "qdrant-client", specifier = ">=1.20.1" },

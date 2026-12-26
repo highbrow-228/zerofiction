@@ -36,7 +36,7 @@ from ingestion.contextual import describer  # noqa: E402
 from ingestion.indexing import embedder, store  # noqa: E402
 from llm.testing import FakeLLM  # noqa: E402
 from rag_agent.api.endpoints import app as search_app  # noqa: E402
-from rag_agent.api.service import SearchService  # noqa: E402
+from rag_agent.api.search_service import SearchService  # noqa: E402
 from rag_agent.reranker import Reranker  # noqa: E402
 from rag_agent.retriever import HybridRetriever  # noqa: E402
 

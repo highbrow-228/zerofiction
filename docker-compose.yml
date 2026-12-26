@@ -47,6 +47,7 @@ services:
       XDG_CACHE_HOME: /cache
       HOME: /cache/home
       QDRANT_URL: http://qdrant:${QDRANT_PORT:-6333}
+      RAG_LLM_URL: http://litellm:${LITELLM_PORT:-4000}/v1
     volumes:
       - ./logs:/app/logs
       - ./.cache:/cache

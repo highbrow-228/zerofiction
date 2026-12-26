@@ -7,16 +7,13 @@ from llama_index.core.retrievers import BaseRetriever
 from qdrant_client.http.exceptions import ApiException
 
 # Local imports
+from rag_agent.api.errors import SearchUnavailable
 from rag_agent.api.models import Hit
 from rag_agent.config import settings
 from rag_agent.reranker import Reranker
 
 
-logger = logging.getLogger("rag_agent.api.service")
-
-
-class SearchUnavailable(RuntimeError):
-    """Qdrant is down or has no index, the message says so."""
+logger = logging.getLogger("rag_agent.api.search_service")
 
 
 class SearchService:
