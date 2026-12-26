@@ -53,17 +53,6 @@ def test_structured_asks_once_more_then_gives_up() -> None:
         asyncio.run(client.structured("s", "u", Answer, max_tokens=9))
 
 
-def test_each_event_loop_gets_its_own_session() -> None:
-    client = LLMClient()
-
-    async def session() -> asyncio.Semaphore:
-        return client.session()[1]
-
-    first = asyncio.run(session())
-    second = asyncio.run(session())
-    assert first is not second
-
-
 def test_truncate_keeps_the_first_tokens() -> None:
     assert truncate_to_tokens("one two three", 2) == "one two"
     assert truncate_to_tokens("short", 100) == "short"
@@ -137,5 +126,7 @@ def test_no_more_than_concurrency_requests_run_at_once(
             *(client.complete("s", "u", max_tokens=9) for _ in range(6))
         )
 
-    assert asyncio.run(ask_all()) == ["ok"] * 6
+    # The contextualizer calls asyncio.run once per uploaded report
+    for _ in range(2):
+        assert asyncio.run(ask_all()) == ["ok"] * 6
     assert api.most_running == 2

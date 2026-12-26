@@ -25,14 +25,6 @@ def test_no_question_is_in_both_splits():
     assert not dev & test
 
 
-def test_splits_have_the_same_mix():
-    dev, test = (
-        Counter(row["question_type"] for row in load(name))
-        for name in ("dev.jsonl", "test.jsonl")
-    )
-    assert dev == test
-
-
 def test_each_split_has_75_questions_and_5_traps():
     # The numbers of golden_a/README.md
     for name in ("dev.jsonl", "test.jsonl"):

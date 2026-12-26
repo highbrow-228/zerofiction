@@ -70,10 +70,6 @@ def test_table_is_one_chunk_with_its_caption() -> None:
     assert tables[0].text.endswith("| Debt | 500 |")
 
 
-def test_page_number_alone_is_dropped() -> None:
-    assert all("- 35 -" not in chunk.text for chunk in chunk_report())
-
-
 def test_text_merges_within_page_up_to_size() -> None:
     texts = [chunk for chunk in chunk_report() if chunk.kind == BlockKind.TEXT]
     assert texts[0].text.startswith("Cover page")

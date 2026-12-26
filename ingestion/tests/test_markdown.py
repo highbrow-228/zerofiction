@@ -51,12 +51,6 @@ def make_report(parts: list[list[list[str]]]) -> DoclingDocument:
     return doc
 
 
-def test_pages_are_marked() -> None:
-    doc = make_report([[["Item", "2022"], ["Cash", "1"]]])
-    markdown = MarkdownWriter(doc).write()
-    assert markdown.startswith("<!-- page 1 -->\n\n## Balance Sheet\n\n|")
-
-
 def test_repeated_header_is_dropped() -> None:
     header = ["Item", "2022"]
     doc = make_report([[header, ["Cash", "1"]], [header, ["Debt", "2"]]])

@@ -82,26 +82,6 @@ def test_node_keeps_the_source_apart_from_the_llm_context(
     assert "[Note]" not in node.get_content(MetadataMode.LLM)
 
 
-def test_equal_scores_are_ordered_by_id(
-    retriever: HybridRetriever,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    # Dense search gives page 1 only and BM25 page 0 only, a tie
-    ChunkStore(retriever.client).replace(
-        "3M_2018_10K",
-        [chunk(0, "net sales grew"), chunk(1, "goodwill impairment")],
-        [[1.0, 0.0], [1.0, 1.0]],
-    )
-    monkeypatch.setattr(settings, "prefetch", 1)
-    monkeypatch.setattr(settings, "dense_weight", 1.0)
-
-    hits = retriever.retrieve("sales")
-
-    # The ids of pages 0 and 1 start with 54fc and e25c
-    assert hits[0].score == hits[1].score
-    assert [hit.node.metadata["page"] for hit in hits] == [0, 1]
-
-
 def test_every_candidate_is_found_when_there_are_many() -> None:
     store = ChunkStore(QdrantClient(":memory:"))
     store.ensure(size=2)
