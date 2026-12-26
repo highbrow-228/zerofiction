@@ -8,7 +8,7 @@ from llama_index.core.schema import NodeWithScore, QueryBundle, TextNode
 from qdrant_client import QdrantClient, models
 
 # Local imports
-from common.config import qdrant_settings
+from common.config.qdrant import qdrant_settings
 from rag_agent.config import settings
 
 
@@ -26,10 +26,12 @@ class HybridRetriever(BaseRetriever):
     def __init__(
         self,
         embed_model: BaseEmbedding,
+        candidates: int,
         client: Optional[QdrantClient] = None,
     ) -> None:
         super().__init__()
         self.embed_model = embed_model
+        self.candidates = candidates
         self.client = client or QdrantClient(url=qdrant_settings.url)
 
     def _retrieve(self, query_bundle: QueryBundle) -> list[NodeWithScore]:
@@ -56,7 +58,7 @@ class HybridRetriever(BaseRetriever):
                 rrf=models.Rrf(weights=[settings.dense_weight, 1.0])
             ),
             limit=2 * settings.prefetch,
-            with_payload=models.PayloadSelectorExclude(exclude=["embed_text"]),
+            with_payload=True,
         ).points
 
         # Qdrant returns equal scores in random order
@@ -70,9 +72,10 @@ class HybridRetriever(BaseRetriever):
                     text=point.payload.pop("text"),
                     metadata=point.payload,
                     # Written by an LLM, so it is no evidence for an answer
-                    excluded_llm_metadata_keys=["context"],
+                    # embed_text is for the reranker and has the context too
+                    excluded_llm_metadata_keys=["context", "embed_text"],
                 ),
                 score=point.score,
             )
-            for point in points[: settings.top_k]
+            for point in points[: self.candidates]
         ]

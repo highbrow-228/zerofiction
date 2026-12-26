@@ -18,7 +18,9 @@ class SearchRequest(BaseModel):
 class Hit(BaseModel):
     """One chunk of a report found for a question."""
 
-    score: float = Field(description="Fused rank score, higher is better")
+    score: float = Field(
+        description="Reranker score from 0 to 1, higher is better"
+    )
     doc_name: str = Field(description="Report name, the PDF without .pdf")
     page: int = Field(description="PDF page index, counted from zero")
     section: Optional[str] = Field(description="Nearest heading above")

@@ -1,0 +1,13 @@
+# Added to docker-compose.yml by `make up` when there is an NVIDIA GPU
+services:
+  rag-agent:
+    build:
+      args:
+        TORCH_BACKEND: ""
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

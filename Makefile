@@ -1,6 +1,7 @@
 .PHONY: env up down download index recall ingest-api clean
 
 GPU := docker-compose.gpu.yml
+RAG_GPU := docker-compose.rag-gpu.yml
 ENV_EXAMPLES := .env.example $(wildcard infra/*/.env.example)
 
 # Containers run as the host user, compose reads these
@@ -19,8 +20,13 @@ env:
 	done
 	@mkdir -p .cache logs
 
+# The RAG agent gets the GPU if the host and Docker both have it
 up: env
-	docker compose up -d --build
+	@files="-f docker-compose.yml"; \
+	if nvidia-smi >/dev/null 2>&1 && docker info 2>/dev/null | grep -q nvidia; then \
+		files="$$files -f $(RAG_GPU)"; \
+	fi; \
+	set -x; docker compose $$files up -d --build
 
 down:
 	docker compose -f $(GPU) --profile api down

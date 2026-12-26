@@ -26,6 +26,18 @@ class Settings(BaseSettings):
         default="cpu",
         description="Where questions are embedded, one at a time",
     )
+    rerank_model: str = Field(
+        default="Alibaba-NLP/gte-reranker-modernbert-base",
+        description="Cross-encoder that sorts the found chunks",
+    )
+    rerank_candidates_gpu: int = Field(
+        default=90,
+        description="Chunks reranked on the GPU, more ranks no better",
+    )
+    rerank_candidates_cpu: int = Field(
+        default=30,
+        description="Chunks reranked on the CPU, 90 would take 9s.",
+    )
 
     top_k: int = Field(
         default=30,

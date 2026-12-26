@@ -13,7 +13,7 @@ You need [uv](https://docs.astral.sh/uv/getting-started/installation/), [Docker]
    cd zerofiction
    ```
 
-2. Download the dataset, about 160 MB:
+2. Download the dataset, about 160MB:
    ```bash
    make download
    ```
@@ -28,7 +28,7 @@ You need [uv](https://docs.astral.sh/uv/getting-started/installation/), [Docker]
 
 4. Check that the API is up:
    ```bash
-   curl http://localhost:8000/health
+   curl http://localhost:8010/health
    ```
    > The answer is `{"status":"ok"}`. If the connection is refused, wait a few seconds and try again.
 
@@ -36,7 +36,7 @@ To stop everything, run `make down`. The data in the databases stays.
 
 ## Local indexing
 
-Needs an NVIDIA GPU with 16 GB and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html). No paid API is called.
+Needs an NVIDIA GPU with 16GB and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html). No paid API is called.
 
 ```bash
 make index
@@ -48,7 +48,7 @@ It parses the PDFs, splits them into chunks, adds an LLM context line to each ch
 
 ## Search API
 
-`make up` also starts the RAG agent. Other services call it at `http://rag-agent:8003`, from the host it is on the same port. The first start downloads the embedding model, 2.3 GB. It searches the reports `make index` has written to Qdrant.
+`make up` also starts the RAG agent. Other services call it at `http://rag-agent:8003`, from the host it is on the same port. The first start downloads the embedding model and the reranker, 2.9GB. It searches the reports `make index` has written to Qdrant.
 
 ```bash
 curl http://127.0.0.1:8003/search -H 'Content-Type: application/json' \
@@ -56,6 +56,15 @@ curl http://127.0.0.1:8003/search -H 'Content-Type: application/json' \
 ```
 
 The answer is a list of up to 30 chunks, best first, each with its text, report and page. Pages are counted from zero.
+
+Hybrid search finds the chunks, then [gte-reranker-modernbert-base](https://huggingface.co/Alibaba-NLP/gte-reranker-modernbert-base) sorts them. The reranker takes an NVIDIA GPU if `make up` finds one, and the CPU otherwise. It reads 90 chunks on the GPU and 30 on the CPU, and the best 30 are returned. On the 75 dev questions with evidence, without a reranker 49% of the answer pages are in the top 5 and MRR is 0.37:
+
+| Reranker on | Answer pages in the top 5 | MRR | One search |
+|---|---|---|---|
+| RTX 5070 Ti | 67% | 0.58 | 0.6s. |
+| Ryzen 7 9800X3D | 61% | 0.51 | 3.5s. |
+
+The [comparison of 24 rerankers](docs/experiments/2026-12-23-reranker-comparison.md) (in Ukrainian) explains the choice. The image is 19.8GB with CUDA and 4.2GB without.
 
 ## Data and license
 

@@ -41,7 +41,7 @@ def retriever() -> HybridRetriever:
         # MockEmbedding gives [0.5, 0.5], so page 0 is the closest
         [[1.0, 1.0], [-1.0, -1.0], [1.0, 0.0]],
     )
-    return HybridRetriever(MockEmbedding(embed_dim=2), store.client)
+    return HybridRetriever(MockEmbedding(embed_dim=2), 3, store.client)
 
 
 @pytest.mark.parametrize(
@@ -62,12 +62,13 @@ def test_weight_decides_between_dense_and_bm25(
     assert [hit.node.metadata["page"] for hit in hits] == pages
 
 
-def test_top_k_cuts_the_answer(
+def test_only_the_best_candidates_are_returned(
     retriever: HybridRetriever,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(settings, "top_k", 2)
-    assert len(retriever.retrieve("goodwill")) == 2
+    retriever.candidates = 2
+    # No chunk has the word, so only dense search ranks them
+    hits = retriever.retrieve("revenue")
+    assert [hit.node.metadata["page"] for hit in hits] == [0, 2]
 
 
 def test_node_keeps_the_source_apart_from_the_llm_context(
@@ -79,3 +80,37 @@ def test_node_keeps_the_source_apart_from_the_llm_context(
     assert node.metadata["doc_name"] == "3M_2018_10K"
     assert node.metadata["fiscal_year"] == 2018
     assert "[Note]" not in node.get_content(MetadataMode.LLM)
+
+
+def test_equal_scores_are_ordered_by_id(
+    retriever: HybridRetriever,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Dense search gives page 1 only and BM25 page 0 only, a tie
+    ChunkStore(retriever.client).replace(
+        "3M_2018_10K",
+        [chunk(0, "net sales grew"), chunk(1, "goodwill impairment")],
+        [[1.0, 0.0], [1.0, 1.0]],
+    )
+    monkeypatch.setattr(settings, "prefetch", 1)
+    monkeypatch.setattr(settings, "dense_weight", 1.0)
+
+    hits = retriever.retrieve("sales")
+
+    # The ids of pages 0 and 1 start with 54fc and e25c
+    assert hits[0].score == hits[1].score
+    assert [hit.node.metadata["page"] for hit in hits] == [0, 1]
+
+
+def test_every_candidate_is_found_when_there_are_many() -> None:
+    store = ChunkStore(QdrantClient(":memory:"))
+    store.ensure(size=2)
+    store.replace(
+        "3M_2018_10K",
+        [chunk(page, "net sales") for page in range(30)],
+        [[1.0, 1.0]] * 30,
+    )
+    retriever = HybridRetriever(MockEmbedding(embed_dim=2), 30, store.client)
+    hits = retriever.retrieve("sales")
+    # The answer has up to 30 chunks, a Qdrant query gives 10 by default
+    assert sorted(hit.node.metadata["page"] for hit in hits) == list(range(30))
