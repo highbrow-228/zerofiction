@@ -77,6 +77,21 @@ curl http://127.0.0.1:8003/answer -H 'Content-Type: application/json' \
 
 The answer has `text`, `value`, `unit`, `period`, `confidence` and `sources`, a list of reports and pages counted from zero. The model names only the chunks it used, and code turns them into pages, so it cannot make up a page. If the found chunks are not enough, `text` says "I don't have enough context to answer this question" and what is missing, `sources` is empty and `value` is `null`.
 
+## Compared with the old RAG
+
+ZeroFiction replaces [contextual-retrieval-rag](https://github.com/highbrow-228/contextual-retrieval-rag). Both searched the same 84 reports for the same 75 frozen test questions. ZeroFiction was not tuned on them:
+
+| System | Chunks | Characters of text | Context recall | Context precision |
+|---|---|---|---|---|
+| Old RAG | 7 | 5473 | 0.277 | 0.332 |
+| Old RAG with LLM context | 7 | 5343 | 0.347 | 0.405 |
+| ZeroFiction, about the same amount of text | 4 | 6248 | 0.461 | **0.685** |
+| ZeroFiction, as `/answer` uses it | 30 | 42123 | **0.573** | 0.543 |
+
+Context recall is the share of the correct answer that the found text supports. Context precision shows whether useful chunks come before useless ones. Both are scored by RAGAS with `gpt-4o-mini`. On the same amount of text the gain in precision over the old RAG with LLM context is significant (p < 0.001), the gain in recall is not (p = 0.056).
+
+The judge gives a low recall when the answer has to be calculated, even if the right page is found. The [full comparison](docs/experiments/2026-12-26-old-rag-baseline.md) (in Ukrainian) covers this and how the rerun differs from the original.
+
 ## Data and license
 
 The code is under Apache 2.0. The reports are not stored in this repository. The evaluation questions in [`evals/datasets/golden_a`](evals/datasets/golden_a/README.md) come from FinanceBench and are under CC BY-NC 4.0, so they are for non-commercial use only.
