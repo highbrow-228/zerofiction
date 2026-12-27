@@ -615,13 +615,17 @@ version = "0.1.0"
 source = { virtual = "evals" }
 dependencies = [
     { name = "common" },
+    { name = "llm" },
     { name = "pydantic" },
+    { name = "pydantic-settings" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "common", editable = "packages/common" },
+    { name = "llm", editable = "packages/llm" },
     { name = "pydantic", specifier = ">=2.14.4" },
+    { name = "pydantic-settings", specifier = ">=2.16.4" },
 ]
 
 [[package]]

@@ -5,7 +5,9 @@ description = "Golden sets, LLM judge, eval gate and prompt optimization"
 requires-python = "==3.12.*"
 dependencies = [
     "common",
+    "llm",
     "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
 ]
 
 [tool.uv]
@@ -13,3 +15,4 @@ package = false
 
 [tool.uv.sources]
 common = { workspace = true }
+llm = { workspace = true }

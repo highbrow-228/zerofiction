@@ -6,8 +6,8 @@ from itertools import groupby
 from operator import attrgetter
 
 # Local imports
-from config import GOLDEN_DIR, SEED, SOURCE, TRAPS
-from models import Evidence, GoldenQuestion
+from evals.config import GOLDEN_DIR, SEED, SOURCE, TRAPS
+from evals.models import Evidence, GoldenQuestion
 
 
 def load_questions() -> list[GoldenQuestion]:
@@ -69,21 +69,13 @@ def split(
 def to_jsonl(rows: list[GoldenQuestion]) -> bytes:
     rows = sorted(rows, key=attrgetter("id"))
     lines = [
-        json.dumps(
-            row.model_dump(), 
-            ensure_ascii=False
-        ) + "\n" for row in rows
+        json.dumps(row.model_dump(), ensure_ascii=False) + "\n" for row in rows
     ]
     return "".join(lines).encode()
 
 
 def main() -> None:
-    dev, test = map(
-        to_jsonl, 
-        split(
-            load_questions() + make_traps()
-        )
-    )
+    dev, test = map(to_jsonl, split(load_questions() + make_traps()))
 
     # Same format as sha256sum, so `sha256sum -c` can check it
     checksum = f"{hashlib.sha256(test).hexdigest()}  test.jsonl\n"

@@ -4,6 +4,9 @@ from typing import Optional
 # Third-party imports
 from pydantic import BaseModel, Field
 
+# Local imports
+from evals.enums import Verdict
+
 
 class Evidence(BaseModel):
     doc_name: str = Field(description="Report name, the PDF without .pdf")
@@ -22,3 +25,11 @@ class GoldenQuestion(BaseModel):
     evidence: list[Evidence] = Field(
         description="Pages with the answer, empty for a trap",
     )
+
+
+class Judgement(BaseModel):
+    """What the judge returns about one answer."""
+
+    # The reason goes first, so the model compares before it decides
+    reason: str = Field(description="What agrees or differs, with numbers")
+    verdict: Verdict = Field(description="correct or incorrect")
