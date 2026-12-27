@@ -12,7 +12,8 @@ from ingestion import chunk
 from ingestion.chunking.chunker import Chunker
 from ingestion.chunking.reader import MarkdownReader
 from ingestion.config import settings
-from ingestion.models import Block, BlockKind, Chunk
+from ingestion.enums import BlockKind
+from ingestion.models import Block, Chunk
 
 
 # About 1.5 chunks of text in one paragraph

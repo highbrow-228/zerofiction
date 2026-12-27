@@ -4,7 +4,8 @@ from collections.abc import Iterator
 from typing import Optional
 
 # Local imports
-from ingestion.models import Block, BlockKind
+from ingestion.enums import BlockKind
+from ingestion.models import Block
 
 
 # MarkdownWriter opens every page with this mark

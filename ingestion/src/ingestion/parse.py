@@ -23,8 +23,8 @@ from common.logs import setup_logging
 from common.progress import Progress
 from ingestion.config import PARSED_DIR, settings
 from ingestion.download import DATA_DIR
+from ingestion.enums import ReportStatus
 from ingestion.markdown.writer import MarkdownWriter
-from ingestion.models import ReportStatus
 
 
 logger = logging.getLogger("ingestion.parse")

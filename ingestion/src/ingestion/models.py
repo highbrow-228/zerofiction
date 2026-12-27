@@ -1,31 +1,11 @@
 # Standard library imports
-from enum import StrEnum
 from typing import Optional
 
 # Third-party imports
 from pydantic import BaseModel, Field
 
-
-class BlockKind(StrEnum):
-    """What a block of a report is."""
-
-    TEXT = "text"
-    TABLE = "table"
-
-
-class ReportStatus(StrEnum):
-    """How one report came out of a step: parse, chunk, context or index."""
-
-    DONE = "done"
-    FAILED = "failed"
-
-
-class SearchMode(StrEnum):
-    """How the recall check ranks the chunks for a question."""
-
-    DENSE = "dense"
-    BM25 = "bm25"
-    HYBRID = "hybrid"
+# Local imports
+from ingestion.enums import BlockKind
 
 
 class Block(BaseModel):

@@ -1,21 +1,11 @@
 # Standard library imports
-from enum import StrEnum
 from typing import Optional
 
 # Third-party imports
 from pydantic import BaseModel, Field
 
-
-class JobStatus(StrEnum):
-    """Step an ingestion API job is at, in the order they run."""
-
-    QUEUED = "queued"
-    PARSING = "parsing"
-    CHUNKING = "chunking"
-    DESCRIBING = "describing"
-    INDEXING = "indexing"
-    DONE = "done"
-    FAILED = "failed"
+# Local imports
+from ingestion.api.enums import JobStatus
 
 
 class Job(BaseModel):

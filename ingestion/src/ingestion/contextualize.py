@@ -10,7 +10,8 @@ from common.progress import Progress
 from ingestion.chunking.reader import MarkdownReader
 from ingestion.config import CHUNKS_DIR, CONTEXT_DIR, PARSED_DIR, settings
 from ingestion.contextual.describer import Describer, report_header
-from ingestion.models import Chunk, ContextChunk, ReportStatus
+from ingestion.enums import ReportStatus
+from ingestion.models import Chunk, ContextChunk
 
 
 logger = logging.getLogger("ingestion.contextualize")

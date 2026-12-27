@@ -8,7 +8,8 @@ from common.progress import Progress
 from ingestion.chunking.chunker import Chunker
 from ingestion.chunking.reader import MarkdownReader
 from ingestion.config import CHUNKS_DIR, PARSED_DIR
-from ingestion.models import BlockKind, Chunk, ReportStatus
+from ingestion.enums import BlockKind, ReportStatus
+from ingestion.models import Chunk
 
 
 logger = logging.getLogger("ingestion.chunk")

@@ -5,7 +5,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 # Local imports
-from ingestion.api.models import JobStatus
+from ingestion.api.enums import JobStatus
 from ingestion.chunk import ReportChunker
 from ingestion.config import CHUNKS_DIR, CONTEXT_DIR, PARSED_DIR
 from ingestion.contextualize import ReportContextualizer

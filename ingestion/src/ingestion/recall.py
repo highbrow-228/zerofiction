@@ -10,9 +10,9 @@ from qdrant_client import models
 from common.config.qdrant import qdrant_settings
 from common.logs import setup_logging
 from ingestion.config import GOLDEN_DEV
+from ingestion.enums import SearchMode
 from ingestion.indexing.embedder import Embedder
 from ingestion.indexing.store import ChunkStore
-from ingestion.models import SearchMode
 
 
 logger = logging.getLogger("ingestion.recall")

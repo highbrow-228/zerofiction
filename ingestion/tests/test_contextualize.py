@@ -8,7 +8,8 @@ import pytest
 from ingestion import contextualize
 from ingestion.config import settings
 from ingestion.contextual.describer import report_header
-from ingestion.models import BlockKind, Chunk, ContextChunk, DocMeta
+from ingestion.enums import BlockKind
+from ingestion.models import Chunk, ContextChunk, DocMeta
 
 
 REPORT = """<!-- page 1 -->

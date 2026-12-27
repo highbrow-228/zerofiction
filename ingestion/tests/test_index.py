@@ -14,9 +14,10 @@ pytest.importorskip("sentence_transformers")
 # Local imports
 from common.config.qdrant import qdrant_settings  # noqa: E402
 from ingestion import index  # noqa: E402
+from ingestion.enums import BlockKind  # noqa: E402
 from ingestion.indexing import embedder  # noqa: E402
 from ingestion.indexing.store import ChunkStore  # noqa: E402
-from ingestion.models import BlockKind, ContextChunk  # noqa: E402
+from ingestion.models import ContextChunk  # noqa: E402
 
 
 class HeaderModel:

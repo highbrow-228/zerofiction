@@ -7,7 +7,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
 # Local imports
-from ingestion.api.models import Job, JobStatus
+from ingestion.api.enums import JobStatus
+from ingestion.api.models import Job
 from ingestion.config import UPLOADS_DIR
 
 

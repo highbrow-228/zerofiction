@@ -10,8 +10,8 @@ from fastapi.testclient import TestClient
 
 # Local imports
 from ingestion.api import endpoints, jobs
+from ingestion.api.enums import JobStatus
 from ingestion.api.jobs import JobQueue
-from ingestion.api.models import JobStatus
 
 
 class FakePipeline:

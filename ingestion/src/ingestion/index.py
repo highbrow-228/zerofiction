@@ -7,9 +7,10 @@ from common.config.qdrant import qdrant_settings
 from common.logs import setup_logging
 from common.progress import Progress
 from ingestion.config import CONTEXT_DIR
+from ingestion.enums import ReportStatus
 from ingestion.indexing.embedder import Embedder
 from ingestion.indexing.store import ChunkStore
-from ingestion.models import ContextChunk, ReportStatus
+from ingestion.models import ContextChunk
 
 
 logger = logging.getLogger("ingestion.index")

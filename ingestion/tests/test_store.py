@@ -3,8 +3,9 @@ from qdrant_client import QdrantClient
 
 # Local imports
 from common.config.qdrant import qdrant_settings
+from ingestion.enums import BlockKind
 from ingestion.indexing.store import ChunkStore
-from ingestion.models import BlockKind, ContextChunk
+from ingestion.models import ContextChunk
 
 
 def chunks(doc_name: str, count: int) -> list[ContextChunk]:
