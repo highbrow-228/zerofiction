@@ -1,4 +1,4 @@
-.PHONY: env up down download index recall ingest-api clean
+.PHONY: env up down ingest-api clean
 
 GPU := docker-compose.gpu.yml
 RAG_GPU := docker-compose.rag-gpu.yml
@@ -32,28 +32,8 @@ down:
 	docker compose -f $(GPU) --profile api down
 	docker compose down
 
-# Downloads FinanceBench questions and their PDFs into data/
-download:
-	uv run --package ingestion python -m ingestion.download
-
-# Indexes data/financebench/pdfs into Qdrant on the GPU, about 2.5h
-# parse, chunk, describe with vLLM, embed, each step reuses the last run
-# a stopped run goes on where it was
-index: env
-	docker compose up -d --wait qdrant
-	docker compose -f $(GPU) run --rm --build ingestion
-	uv run --package ingestion python -m ingestion.chunk
-	docker compose -f $(GPU) up -d --wait
-	uv run --package ingestion python -m ingestion.contextualize
-	docker compose -f $(GPU) down
-	uv run --package ingestion --extra embed python -m ingestion.index
-
-# How often search over Qdrant finds the answer pages of golden_a dev
-recall: env
-	docker compose up -d --wait qdrant
-	uv run --package ingestion --extra embed python -m ingestion.recall
-
-# API on INGESTION_PORT, POST /documents indexes one new PDF
+# Ingestion API on INGESTION_PORT with vLLM, both on the GPU
+# it downloads the dataset, indexes the corpus or one PDF, measures recall
 # `make down` stops it and frees the GPU
 ingest-api: env
 	docker compose up -d --wait qdrant

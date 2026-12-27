@@ -15,6 +15,7 @@ pytest.importorskip("sentence_transformers")
 from common.config.qdrant import qdrant_settings  # noqa: E402
 from ingestion import index  # noqa: E402
 from ingestion.enums import BlockKind  # noqa: E402
+from ingestion.errors import ReportsFailed  # noqa: E402
 from ingestion.indexing import embedder  # noqa: E402
 from ingestion.indexing.store import ChunkStore  # noqa: E402
 from ingestion.models import ContextChunk  # noqa: E402
@@ -91,7 +92,7 @@ def test_every_report_is_stored_with_vectors_of_its_embed_text(
     write_report(tmp_path, "a", ["Revenue grew", "Debt fell"])
     write_report(tmp_path, "b", ["Cash rose"])
 
-    index.ReportIndexer().run()
+    assert index.ReportIndexer().run() == 3
 
     assert stored_texts(client) == [
         ("a", "Debt fell"),
@@ -138,7 +139,7 @@ def test_line_separator_inside_a_text_reaches_qdrant_unchanged(
     ]
 
 
-def test_failed_reports_are_skipped_and_the_run_exits_with_1(
+def test_failed_reports_are_skipped_and_named_in_the_error(
     tmp_path: Path,
     client: QdrantClient,
 ) -> None:
@@ -148,8 +149,7 @@ def test_failed_reports_are_skipped_and_the_run_exits_with_1(
     write_report(tmp_path, "c", ["Cash rose"])
     indexer = index.ReportIndexer()
 
-    with pytest.raises(SystemExit) as stopped:
+    with pytest.raises(ReportsFailed, match=r"^2\b.*\ba, b$"):
         indexer.run()
 
-    assert stopped.value.code == 1
     assert stored_texts(client) == [("c", "Cash rose")]

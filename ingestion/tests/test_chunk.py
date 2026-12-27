@@ -13,6 +13,7 @@ from ingestion.chunking.chunker import Chunker
 from ingestion.chunking.reader import MarkdownReader
 from ingestion.config import settings
 from ingestion.enums import BlockKind
+from ingestion.errors import ReportsFailed
 from ingestion.models import Block, Chunk
 
 
@@ -105,9 +106,8 @@ def test_failed_report_is_logged_and_skipped(
 
     monkeypatch.setattr(chunker.chunker, "split", split)
 
-    with pytest.raises(SystemExit) as stopped:
+    with pytest.raises(ReportsFailed, match=r"^1\b.*\ba$"):
         chunker.run()
-    assert stopped.value.code == 1
     assert (tmp_path / "chunks" / "b.jsonl").exists()
     assert "a: failed" in caplog.text
     assert "ValueError: broken report" in caplog.text

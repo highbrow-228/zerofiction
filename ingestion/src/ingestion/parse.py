@@ -19,11 +19,11 @@ from docling_core.types.doc import DoclingDocument
 
 # Local imports
 from common.device import DEVICE
-from common.logs import setup_logging
 from common.progress import Progress
 from ingestion.config import PARSED_DIR, settings
 from ingestion.download import DATA_DIR
 from ingestion.enums import ReportStatus
+from ingestion.errors import ReportsFailed
 from ingestion.markdown.writer import MarkdownWriter
 
 
@@ -40,7 +40,7 @@ class ReportParser:
     A report already in data/parsed as Markdown is skipped
     delete its .md to write it again, its .json to parse it again
     A report that fails is logged with its traceback and skipped
-    the run then ends with exit code 1
+    the run then raises ReportsFailed
     """
 
     def __init__(self) -> None:
@@ -79,8 +79,9 @@ class ReportParser:
 
         logger.info(f"Parsed {len(todo)} reports in {progress.elapsed()}")
         if failed:
-            logger.error(f"{len(failed)} reports failed: {', '.join(failed)}")
-            raise SystemExit(1)
+            raise ReportsFailed(
+                f"{len(failed)} reports failed: {', '.join(failed)}"
+            )
 
     def write_markdown(self, pdf: Path) -> None:
         markdown = MarkdownWriter(self.parse(pdf)).write()
@@ -148,8 +149,3 @@ class ReportParser:
             # By default it writes into site-packages
             rapidocr_params={"Global.model_root_dir": settings.ocr_model_dir},
         )
-
-
-if __name__ == "__main__":
-    setup_logging("ingestion")
-    ReportParser().run()

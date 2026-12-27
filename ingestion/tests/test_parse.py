@@ -23,6 +23,7 @@ from docling.exceptions import ConversionError  # noqa: E402
 
 # Local imports
 from ingestion import parse  # noqa: E402
+from ingestion.errors import ReportsFailed  # noqa: E402
 
 
 class FakeDocling:
@@ -76,7 +77,7 @@ def markdown() -> dict[str, str]:
     }
 
 
-def test_broken_pdf_is_skipped_and_the_run_exits_with_1(
+def test_broken_pdf_is_skipped_and_named_in_the_error(
     docling: FakeDocling,
 ) -> None:
     add_pdf("a", "Net sales 32,765")
@@ -84,10 +85,9 @@ def test_broken_pdf_is_skipped_and_the_run_exits_with_1(
     add_pdf("c", "Net sales 46,298")
     parser = parse.ReportParser()
 
-    with pytest.raises(SystemExit) as stopped:
+    with pytest.raises(ReportsFailed, match=r"^1\b.*\bb$"):
         parser.run()
 
-    assert stopped.value.code == 1
     assert markdown() == {
         "a": "<!-- page 1 -->\n\nNet sales 32,765\n",
         "c": "<!-- page 1 -->\n\nNet sales 46,298\n",

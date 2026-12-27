@@ -36,7 +36,7 @@ Pydantic-модель не живе в одному файлі з функція
 
 ## Винятки
 
-Новий виняток одразу йде в `errors.py` пакета. Зразок: `services/rag_agent/src/rag_agent/api/errors.py`.
+Новий виняток одразу йде в `errors.py` пакета. Зразки: `services/rag_agent/src/rag_agent/api/errors.py`, `ingestion/src/ingestion/errors.py`.
 
 - `errors.py` у кожного сервісу свій. Класи винятків між сервісами не ходять: через HTTP іде лише статус і JSON.
 - Ендпоінт перетворює виняток на `HTTPException` зі статусом і зрозумілим текстом. Інший сервіс чи UI показує цей текст і про клас винятку не знає.

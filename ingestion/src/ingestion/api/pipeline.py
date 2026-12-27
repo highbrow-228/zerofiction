@@ -9,18 +9,20 @@ from ingestion.api.enums import JobStatus
 from ingestion.chunk import ReportChunker
 from ingestion.config import CHUNKS_DIR, CONTEXT_DIR, PARSED_DIR
 from ingestion.contextualize import ReportContextualizer
+from ingestion.enums import SearchMode
 from ingestion.index import ReportIndexer
 from ingestion.parse import ReportParser
+from ingestion.recall import RecallCheck
 
 
 logger = logging.getLogger("ingestion.api.pipeline")
 
 
 class DocumentPipeline:
-    """Runs one PDF through the steps make runs for the whole corpus.
+    """Runs one PDF or the whole corpus through the steps of indexing.
 
-    parse, chunk, describe and index, each writes the same files
-    in data/ as its make target, the last one writes to Qdrant
+    parse, chunk, describe and index, each writes its files in data/
+    the last one writes to Qdrant
     Loads Docling and the embedding model once, on the GPU
     """
 
@@ -52,3 +54,25 @@ class DocumentPipeline:
 
         step(JobStatus.INDEXING)
         return self.indexer.index(CONTEXT_DIR / f"{name}.jsonl")
+
+    def index_corpus(self, step: Callable[[JobStatus], None]) -> int:
+        """Indexes every PDF of data/financebench/pdfs, returns the chunks.
+
+        Each step skips the reports it finished before
+        so a stopped run goes on where it was
+        """
+        step(JobStatus.PARSING)
+        self.parser.run()
+
+        step(JobStatus.CHUNKING)
+        self.chunker.run()
+
+        step(JobStatus.DESCRIBING)
+        self.contextualizer.run()
+
+        step(JobStatus.INDEXING)
+        return self.indexer.run()
+
+    def recall(self) -> dict[SearchMode, dict[str, float]]:
+        # The embedding model of the indexer is already on the GPU
+        return RecallCheck(self.indexer.embedder).run()

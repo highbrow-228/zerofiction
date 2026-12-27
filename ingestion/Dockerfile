@@ -12,4 +12,4 @@ RUN --mount=type=cache,target=/root/.cache/uv \
         --extra embed \
         --inexact
 
-CMD ["python", "-m", "ingestion.parse"]
+CMD ["python", "-m", "ingestion.api"]

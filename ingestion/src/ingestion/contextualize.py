@@ -5,12 +5,12 @@ from itertools import groupby
 from pathlib import Path
 
 # Local imports
-from common.logs import setup_logging
 from common.progress import Progress
 from ingestion.chunking.reader import MarkdownReader
 from ingestion.config import CHUNKS_DIR, CONTEXT_DIR, PARSED_DIR, settings
 from ingestion.contextual.describer import Describer, report_header
 from ingestion.enums import ReportStatus
+from ingestion.errors import ReportsFailed
 from ingestion.models import Chunk, ContextChunk
 
 
@@ -30,7 +30,7 @@ class ReportContextualizer:
     so a stopped run goes on where it was
     a report chunked differently since is described again
     A report that fails is logged with its traceback and skipped
-    the run then ends with exit code 1
+    the run then raises ReportsFailed
     """
 
     def __init__(self) -> None:
@@ -84,8 +84,9 @@ class ReportContextualizer:
 
         logger.info(f"Described {len(todo)} reports in {progress.elapsed()}")
         if failed:
-            logger.error(f"{len(failed)} reports failed: {', '.join(failed)}")
-            raise SystemExit(1)
+            raise ReportsFailed(
+                f"{len(failed)} reports failed: {', '.join(failed)}"
+            )
 
     async def describe(self, path: Path) -> tuple[str, list[ContextChunk]]:
         lines = path.read_bytes().splitlines()
@@ -134,11 +135,3 @@ class ReportContextualizer:
         partial.replace(out)
         logger.debug(f"{path.stem}: wrote {out}")
         return header, described
-
-
-if __name__ == "__main__":
-    setup_logging("ingestion")
-
-    # The OpenAI client logs every request at INFO
-    logging.getLogger("httpx2").setLevel(logging.WARNING)
-    ReportContextualizer().run()

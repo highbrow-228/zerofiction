@@ -2,13 +2,13 @@
 import json
 import logging
 from statistics import mean
+from typing import Optional
 
 # Third-party imports
 from qdrant_client import models
 
 # Local imports
 from common.config.qdrant import qdrant_settings
-from common.logs import setup_logging
 from ingestion.config import GOLDEN_DEV
 from ingestion.enums import SearchMode
 from ingestion.indexing.embedder import Embedder
@@ -32,11 +32,13 @@ class RecallCheck:
     Only search is measured: no reranker, no filters, no LLM
     """
 
-    def __init__(self) -> None:
-        self.embedder = Embedder()
+    def __init__(self, embedder: Optional[Embedder] = None) -> None:
+        # A caller that has the model loaded shares it
+        self.embedder = embedder or Embedder()
         self.client = ChunkStore().client
 
-    def run(self) -> None:
+    def run(self) -> dict[SearchMode, dict[str, float]]:
+        """Mean MRR and Recall@k of every search mode."""
         lines = GOLDEN_DEV.read_text(encoding="utf-8").splitlines()
         questions = [
             question
@@ -48,6 +50,8 @@ class RecallCheck:
             f"Checking {len(questions)} dev questions against"
             f" {qdrant_settings.collection}"
         )
+
+        metrics: dict[SearchMode, dict[str, float]] = {}
 
         for mode in SearchMode:
             scores: list[dict[str, float]] = []
@@ -71,13 +75,19 @@ class RecallCheck:
                     score[f"Recall@{k}"] = len(found) / len(evidence)
                 scores.append(score)
 
+            metrics[mode] = {
+                name: round(mean(s[name] for s in scores), 3)
+                for name in scores[0]
+            }
             logger.info(
                 f"{mode}: "
                 + ", ".join(
-                    f"{name} {mean(s[name] for s in scores):.3f}"
-                    for name in scores[0]
+                    f"{name} {value:.3f}"
+                    for name, value in metrics[mode].items()
                 )
             )
+
+        return metrics
 
     def pages(
         self,
@@ -117,11 +127,3 @@ class RecallCheck:
         ]
 
         return list(dict.fromkeys(pages))
-
-
-if __name__ == "__main__":
-    setup_logging("ingestion")
-
-    # The Qdrant client logs every request at INFO
-    logging.getLogger("httpx").setLevel(logging.WARNING)
-    RecallCheck().run()

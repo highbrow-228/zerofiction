@@ -1,4 +1,5 @@
 # Standard library imports
+import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -12,6 +13,8 @@ from fastapi.testclient import TestClient
 from ingestion.api import endpoints, jobs
 from ingestion.api.enums import JobStatus
 from ingestion.api.jobs import JobQueue
+from ingestion.enums import SearchMode
+from ingestion.errors import ReportsFailed
 
 
 class FakePipeline:
@@ -30,6 +33,13 @@ class FakePipeline:
             step(status)
         self.pdfs.append(pdf)
         return 3
+
+    def index_corpus(self, step: Callable[[JobStatus], None]) -> int:
+        step(JobStatus.PARSING)
+        return 27402
+
+    def recall(self) -> dict[SearchMode, dict[str, float]]:
+        return {SearchMode.DENSE: {"MRR": 0.351, "Recall@5": 0.47}}
 
 
 @pytest.fixture
@@ -199,3 +209,163 @@ def test_job_shows_its_step_while_the_next_one_waits(
 
     pipeline.release.set()
     assert wait(http, second)["status"] == "done"
+
+
+def finished(http: TestClient, job_id: str) -> dict:
+    """The job from GET /jobs/{id} once it has ended."""
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        job = http.get(f"/jobs/{job_id}").json()
+        if job["status"] in ("done", "failed"):
+            return job
+        time.sleep(0.01)
+    raise TimeoutError(job_id)
+
+
+def test_corpus_download_runs_without_loading_the_models(
+    client: tuple[TestClient, FakePipeline],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    http, _ = client
+    seen: list[str] = []
+
+    def download() -> int:
+        seen.append(http.get("/jobs").json()[0]["status"])
+        return 84
+
+    monkeypatch.setattr(jobs, "download", download)
+    monkeypatch.setattr(endpoints, "queue", JobQueue())
+    # Any import of the pipeline fails, and the job with it
+    monkeypatch.setitem(sys.modules, "ingestion.api.pipeline", None)
+
+    response = http.post("/corpus/download")
+
+    assert response.status_code == 202
+    assert response.json()["kind"] == "download"
+    job = finished(http, response.json()["id"])
+    assert (job["status"], job["error"]) == ("done", None)
+    assert seen == ["downloading"]
+
+
+def test_corpus_index_tells_how_many_chunks_it_wrote(
+    client: tuple[TestClient, FakePipeline],
+) -> None:
+    http, _ = client
+
+    response = http.post("/corpus/index")
+
+    assert response.status_code == 202
+    assert response.json()["kind"] == "index"
+    job = finished(http, response.json()["id"])
+    assert (job["status"], job["chunks"]) == ("done", 27402)
+
+
+class MeasuringPipeline(FakePipeline):
+    """Notes the status that the API shows during the check."""
+
+    def __init__(self, http: TestClient) -> None:
+        super().__init__()
+        self.http = http
+        self.seen: list[str] = []
+
+    def recall(self) -> dict[SearchMode, dict[str, float]]:
+        self.seen.append(self.http.get("/jobs").json()[0]["status"])
+        return super().recall()
+
+
+def test_recall_job_holds_the_metrics_of_the_search_modes(
+    client: tuple[TestClient, FakePipeline],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    http, _ = client
+    pipeline = MeasuringPipeline(http)
+    monkeypatch.setattr(
+        endpoints,
+        "queue",
+        JobQueue(pipeline),  # type: ignore[arg-type]
+    )
+
+    response = http.post("/recall")
+
+    assert response.status_code == 202
+    assert response.json()["kind"] == "recall"
+    job = finished(http, response.json()["id"])
+    assert job["status"] == "done"
+    assert job["metrics"] == {"dense": {"MRR": 0.351, "Recall@5": 0.47}}
+    assert pipeline.seen == ["measuring"]
+
+
+class FailedReportsPipeline(FakePipeline):
+    """Fails on two reports of the corpus, still measures recall."""
+
+    def index_corpus(self, step: Callable[[JobStatus], None]) -> int:
+        step(JobStatus.PARSING)
+        raise ReportsFailed("2 reports failed: 3M_2018_10K, BESTBUY_2023_10K")
+
+
+def test_failed_index_names_the_reports_and_the_next_job_runs(
+    client: tuple[TestClient, FakePipeline],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    http, _ = client
+    monkeypatch.setattr(
+        endpoints,
+        "queue",
+        JobQueue(FailedReportsPipeline()),  # type: ignore[arg-type]
+    )
+    index = http.post("/corpus/index").json()["id"]
+    recall = http.post("/recall").json()["id"]
+
+    job = finished(http, index)
+
+    assert job["status"] == "failed"
+    assert "3M_2018_10K, BESTBUY_2023_10K" in job["error"]
+    assert finished(http, recall)["status"] == "done"
+
+
+def test_index_stays_queued_until_the_download_ends(
+    client: tuple[TestClient, FakePipeline],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    http, _ = client
+    started, release = Event(), Event()
+
+    def download() -> int:
+        started.set()
+        release.wait(timeout=5)
+        return 84
+
+    monkeypatch.setattr(jobs, "download", download)
+    http.post("/corpus/download")
+    index = http.post("/corpus/index").json()["id"]
+
+    assert started.wait(timeout=5)
+    # A second worker would finish the index in this time
+    time.sleep(0.2)
+    assert http.get(f"/jobs/{index}").json()["status"] == "queued"
+
+    release.set()
+    assert finished(http, index)["status"] == "done"
+
+
+def test_jobs_of_every_kind_are_listed_from_the_oldest(
+    client: tuple[TestClient, FakePipeline],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    http, _ = client
+    monkeypatch.setattr(jobs, "download", lambda: 84)
+    http.post("/recall")
+    http.post(
+        "/documents",
+        files={"file": ("3M_2018_10K.pdf", b"%PDF", "application/pdf")},
+    )
+    last = http.post("/corpus/download").json()["id"]
+    finished(http, last)
+
+    listed = http.get("/jobs").json()
+
+    assert [(job["kind"], job["doc_name"]) for job in listed] == [
+        ("recall", None),
+        ("document", "3M_2018_10K"),
+        ("download", None),
+    ]

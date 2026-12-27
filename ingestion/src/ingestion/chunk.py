@@ -3,12 +3,12 @@ import logging
 from pathlib import Path
 
 # Local imports
-from common.logs import setup_logging
 from common.progress import Progress
 from ingestion.chunking.chunker import Chunker
 from ingestion.chunking.reader import MarkdownReader
 from ingestion.config import CHUNKS_DIR, PARSED_DIR
 from ingestion.enums import BlockKind, ReportStatus
+from ingestion.errors import ReportsFailed
 from ingestion.models import Chunk
 
 
@@ -24,7 +24,7 @@ class ReportChunker:
     3. writes the chunks, one JSON per line
 
     A report that fails is logged with its traceback and skipped
-    the run then ends with exit code 1
+    the run then raises ReportsFailed
     """
 
     def __init__(self) -> None:
@@ -63,8 +63,9 @@ class ReportChunker:
             f" in {progress.elapsed()}"
         )
         if failed:
-            logger.error(f"{len(failed)} reports failed: {', '.join(failed)}")
-            raise SystemExit(1)
+            raise ReportsFailed(
+                f"{len(failed)} reports failed: {', '.join(failed)}"
+            )
 
     def chunk(self, path: Path) -> list[Chunk]:
         markdown = path.read_text(encoding="utf-8")
@@ -80,8 +81,3 @@ class ReportChunker:
         jsonl.write_text(lines, encoding="utf-8")
         logger.debug(f"{path.stem}: wrote {jsonl}")
         return chunks
-
-
-if __name__ == "__main__":
-    setup_logging("ingestion")
-    ReportChunker().run()

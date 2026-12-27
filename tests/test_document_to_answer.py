@@ -32,6 +32,7 @@ from docling.datamodel.base_models import ConversionStatus  # noqa: E402
 from ingestion import parse  # noqa: E402
 from ingestion.api import endpoints as ingestion_api  # noqa: E402
 from ingestion.api.jobs import JobQueue  # noqa: E402
+from ingestion.api.pipeline import DocumentPipeline  # noqa: E402
 from ingestion.contextual import describer  # noqa: E402
 from ingestion.indexing import embedder, store  # noqa: E402
 from llm.testing import FakeLLM  # noqa: E402
@@ -256,3 +257,84 @@ def test_pdf_sent_again_replaces_the_old_number(
     # Every stored chunk is among the hits, so the old number is gone
     assert len(hits) == 3
     assert not any("32,765" in hit["text"] for hit in hits)
+
+
+def add_to_corpus(name: str, content: bytes) -> None:
+    """Puts a PDF where the download leaves the reports."""
+    folder = Path("data/financebench/pdfs")
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / name).write_bytes(content)
+
+
+def test_corpus_goes_through_the_steps_and_becomes_searchable(
+    ingestion: TestClient,
+) -> None:
+    add_to_corpus(
+        "3M_2018_10K.pdf",
+        pdf("3M annual report 2018", "32,765", table_page=4),
+    )
+    add_to_corpus(
+        "BESTBUY_2023_10K.pdf",
+        pdf("Best Buy annual report 2023", "46,298", table_page=2),
+    )
+    steps: list[tuple[str, int, int, int]] = []
+
+    def step(status: str) -> None:
+        """Notes the step and the files that the steps before it left."""
+        steps.append(
+            (
+                status,
+                len(list(Path("data/parsed").glob("*.md"))),
+                len(list(Path("data/chunks").glob("*.jsonl"))),
+                len(list(Path("data/context").glob("*.jsonl"))),
+            )
+        )
+
+    chunks = DocumentPipeline().index_corpus(step)
+
+    # The cover, the table and the text after it, in two reports
+    assert chunks == 6
+    assert steps == [
+        ("parsing", 0, 0, 0),
+        ("chunking", 2, 0, 0),
+        ("describing", 2, 2, 0),
+        ("indexing", 2, 2, 2),
+    ]
+    hits = search("Best Buy Net sales")
+    assert "| Net sales | 46,298 |" in hits[0]["text"]
+    assert source(hits[0]) == ("BESTBUY_2023_10K", 1, "Best Buy", 2023)
+
+
+def test_recall_after_an_index_uses_the_model_already_loaded(
+    ingestion: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    loaded: list[str] = []
+
+    def load(name: str, **options: Any) -> SameVectorModel:
+        loaded.append(name)
+        return SameVectorModel(name)
+
+    monkeypatch.setattr(embedder, "SentenceTransformer", load)
+    add_to_corpus(
+        "3M_2018_10K.pdf",
+        pdf("3M annual report 2018", "32,765", table_page=4),
+    )
+    golden = Path("evals/datasets/golden_a/dev.jsonl")
+    golden.parent.mkdir(parents=True)
+    golden.write_text(
+        '{"question": "Net sales",'
+        ' "evidence": [{"doc_name": "3M_2018_10K", "page": 3}]}\n'
+    )
+    pipeline = DocumentPipeline()
+    pipeline.index_corpus(lambda status: None)
+
+    metrics = pipeline.recall()
+
+    assert metrics["bm25"] == {
+        "MRR": 1.0,
+        "Recall@1": 1.0,
+        "Recall@5": 1.0,
+        "Recall@10": 1.0,
+    }
+    assert len(loaded) == 1

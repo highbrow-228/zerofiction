@@ -7,9 +7,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
 # Local imports
-from ingestion.api.enums import JobStatus
+from ingestion.api.enums import JobKind, JobStatus
 from ingestion.api.models import Job
 from ingestion.config import UPLOADS_DIR
+from ingestion.download import download
+from ingestion.errors import InvalidUpload
 
 
 if TYPE_CHECKING:
@@ -20,14 +22,10 @@ if TYPE_CHECKING:
 logger = logging.getLogger("ingestion.api.jobs")
 
 
-class InvalidUpload(ValueError):
-    """The uploaded file cannot be indexed, the message says why."""
-
-
 class JobQueue:
-    """Runs uploaded PDFs through DocumentPipeline, one at a time.
+    """Runs the long tasks of the API through DocumentPipeline.
 
-    One GPU, so one document at a time, the others wait in the queue
+    One GPU, so one job at a time, the others wait in the queue
     shortcut: jobs live in memory and are lost on restart
     planned: Procrastinate on the Postgres of docker-compose.yml
     with a separate worker that holds the GPU models
@@ -53,31 +51,54 @@ class JobQueue:
         pdf = UPLOADS_DIR / f"{name}.pdf"
         pdf.write_bytes(content)
 
-        job = Job(id=uuid.uuid4().hex, doc_name=name)
+        job = Job(id=uuid.uuid4().hex, kind=JobKind.DOCUMENT, doc_name=name)
         self.jobs[job.id] = job
         self.worker.submit(self.run, job, pdf)
         logger.info(f"{name}: queued as job {job.id}")
         return job
 
-    def run(self, job: Job, pdf: Path) -> None:
+    def start(self, kind: JobKind) -> Job:
+        """Queues a job over the whole corpus: download, index or recall."""
+        job = Job(id=uuid.uuid4().hex, kind=kind)
+        self.jobs[job.id] = job
+        self.worker.submit(self.run, job, None)
+        logger.info(f"{kind}: queued as job {job.id}")
+        return job
+
+    def run(self, job: Job, pdf: Optional[Path]) -> None:
+        name = job.doc_name or job.kind
+
         def step(status: JobStatus) -> None:
             job.status = status
-            logger.info(f"{job.doc_name}: {status}")
+            logger.info(f"{name}: {status}")
 
         try:
-            if self.pipeline is None:
+            # A download needs no model
+            if job.kind != JobKind.DOWNLOAD and self.pipeline is None:
                 # Imported here: Docling and torch take seconds to load
                 # and the tests run without them
                 # Local imports
                 from ingestion.api.pipeline import DocumentPipeline
 
                 self.pipeline = DocumentPipeline()
-            job.chunks = self.pipeline.run(pdf, step)
+
+            match job.kind:
+                case JobKind.DOCUMENT:
+                    job.chunks = self.pipeline.run(pdf, step)
+                case JobKind.DOWNLOAD:
+                    step(JobStatus.DOWNLOADING)
+                    download()
+                case JobKind.INDEX:
+                    job.chunks = self.pipeline.index_corpus(step)
+                case JobKind.RECALL:
+                    step(JobStatus.MEASURING)
+                    job.metrics = self.pipeline.recall()
+
         except Exception as error:
-            logger.exception(f"{job.doc_name}: failed")
+            logger.exception(f"{name}: failed")
             job.status = JobStatus.FAILED
             job.error = repr(error)
             return
 
         job.status = JobStatus.DONE
-        logger.info(f"{job.doc_name}: done, {job.chunks} chunks in Qdrant")
+        logger.info(f"{name}: done")

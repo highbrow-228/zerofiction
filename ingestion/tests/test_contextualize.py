@@ -9,6 +9,7 @@ from ingestion import contextualize
 from ingestion.config import settings
 from ingestion.contextual.describer import report_header
 from ingestion.enums import BlockKind
+from ingestion.errors import ReportsFailed
 from ingestion.models import Chunk, ContextChunk, DocMeta
 
 
@@ -170,9 +171,9 @@ def test_failed_report_is_skipped_and_described_on_the_next_run(
     monkeypatch.setattr(contextualize, "CONTEXT_DIR", tmp_path / "context")
 
     monkeypatch.setattr(contextualize, "Describer", DownDescriber)
-    with pytest.raises(SystemExit) as stopped:
-        contextualize.ReportContextualizer().run()
-    assert stopped.value.code == 1
+    contextualizer = contextualize.ReportContextualizer()
+    with pytest.raises(ReportsFailed, match=r"^1\b.*\ba$"):
+        contextualizer.run()
     written = [path.name for path in (tmp_path / "context").iterdir()]
     assert written == ["b.jsonl"]
 

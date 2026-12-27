@@ -13,20 +13,13 @@ You need [uv](https://docs.astral.sh/uv/getting-started/installation/), [Docker]
    cd zerofiction
    ```
 
-2. Download the dataset, about 160MB:
-   ```bash
-   make download
-   ```
-
-   > It puts the [FinanceBench](https://github.com/patronus-ai/financebench) questions and the 84 reports they refer to into `data/financebench/`. If the download stops halfway, run the command again: it skips the files you already have.
-
-3. Start the services:
+2. Start the services:
    ```bash
    make up
    ```
    > The first run creates the `.env` files from their examples. Only answers need an API key, see [Answer API](#answer-api).
 
-4. Check that the API is up:
+3. Check that the API is up:
    ```bash
    curl http://localhost:8010/health
    ```
@@ -38,13 +31,21 @@ To stop everything, run `make down`. The data in the databases stays.
 
 Needs an NVIDIA GPU with 16GB and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html). No paid API is called.
 
+Start the ingestion API with vLLM, then ask it to download the dataset and to index it:
+
 ```bash
-make index
+make ingest-api
+curl -X POST http://127.0.0.1:8002/corpus/download
+curl -X POST http://127.0.0.1:8002/corpus/index
 ```
 
-It parses the PDFs, splits them into chunks, adds an LLM context line to each chunk and writes them into Qdrant. On an RTX 5070 Ti the 84 reports take 2h50m from scratch and give 27402 chunks: Docling takes 1h22min, the LLM context 1h10min. vLLM prefix caching makes the context about 1.8 times faster, since the chunks of a report share its text. A stopped run goes on where it was, and a repeat run skips the finished steps in 4 minutes.
+Each call answers at once with a job. `curl http://127.0.0.1:8002/jobs/<id>` shows the step it is at and the error if it failed, `curl http://127.0.0.1:8002/jobs` lists all jobs. Jobs run one at a time, so the index waits for the download.
 
-`make recall` measures search on the dev questions: dense search puts 47% of the answer pages in its top 5. To add one new PDF, start `make ingest-api` and send it with `curl -F file=@report.pdf http://127.0.0.1:8002/documents`.
+The download puts the [FinanceBench](https://github.com/patronus-ai/financebench) questions and the 84 reports they refer to into `data/financebench/`, about 160MB. It skips the files you already have.
+
+The index parses the PDFs, splits them into chunks, adds an LLM context line to each chunk and writes them into Qdrant. On an RTX 5070 Ti the 84 reports take 2h50m from scratch and give 27402 chunks: Docling takes 1h22min, the LLM context 1h10min. vLLM prefix caching makes the context about 1.8 times faster, since the chunks of a report share its text. A stopped run goes on where it was, and a repeat run skips the finished steps in 4 minutes.
+
+`curl -X POST http://127.0.0.1:8002/recall` measures search on the dev questions, the job then holds MRR and Recall@k of dense, BM25 and hybrid search: dense search puts 47% of the answer pages in its top 5. To add one new PDF, send it with `curl -F file=@report.pdf http://127.0.0.1:8002/documents`.
 
 ## Search API
 
