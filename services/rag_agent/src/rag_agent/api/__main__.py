@@ -13,6 +13,7 @@ from common.config.qdrant import qdrant_settings
 from common.device import DEVICE
 from common.logs import setup_logging
 from llm.client import LLMClient
+from rag_agent.answer_settings import answer_settings
 from rag_agent.api.answer_service import AnswerService
 from rag_agent.api.endpoints import app
 from rag_agent.api.search_service import SearchService
@@ -62,7 +63,7 @@ app.state.service = SearchService(
 
 app.state.answers = AnswerService(
     app.state.service,
-    LLMClient(model=settings.llm_model, base_url=settings.llm_url),
+    LLMClient(model=answer_settings.model, base_url=answer_settings.url),
 )
 
 uvicorn.run(app, host=settings.host, port=settings.port, log_config=None)

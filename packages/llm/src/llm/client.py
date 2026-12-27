@@ -58,7 +58,7 @@ class LLMClient:
         user: str,
         schema: type[Schema],
         max_tokens: int,
-        temperature: float = 0.0,
+        temperature: Optional[float] = 0.0,
     ) -> Schema:
         """The model's answer as an instance of schema.
 
@@ -87,13 +87,17 @@ class LLMClient:
         system: str,
         user: str,
         max_tokens: int,
-        temperature: float = 0.0,
+        temperature: Optional[float] = 0.0,
         **extra: Any,
     ) -> str:
         """The model's answer as text.
 
+        temperature None is not sent, new Claude models refuse any value
         extra goes to the API as is, for example response_format
         """
+        if temperature is not None:
+            extra["temperature"] = temperature
+
         client, slots = self.session()
         async with slots:
             response = await client.chat.completions.create(
@@ -103,7 +107,6 @@ class LLMClient:
                     {"role": "user", "content": user},
                 ],
                 max_tokens=max_tokens,
-                temperature=temperature,
                 **extra,
             )
         return response.choices[0].message.content or ""

@@ -106,6 +106,25 @@ def test_complete_sends_the_prompts_and_returns_the_text(
     ]
 
 
+def test_temperature_none_is_left_out_of_the_request(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    api = FakeOpenAI('{"year": 2023}')
+    monkeypatch.setattr(client_module, "AsyncOpenAI", lambda **options: api)
+    client = LLMClient()
+
+    asyncio.run(client.complete("s", "u", max_tokens=9, temperature=None))
+    asyncio.run(
+        client.structured("s", "u", Answer, max_tokens=9, temperature=None)
+    )
+
+    # Not sent as null either
+    assert ["temperature" in request for request in api.requests] == [
+        False,
+        False,
+    ]
+
+
 def test_answer_without_text_is_an_empty_string(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

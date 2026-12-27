@@ -1,10 +1,14 @@
 # Standard library imports
+import logging
 from typing import Any, Optional
 
 # Third-party imports
 from llama_index.core.bridge.pydantic import Field
 from llama_index.core.postprocessor.types import BaseNodePostprocessor
 from llama_index.core.schema import NodeWithScore, QueryBundle
+
+
+logger = logging.getLogger("rag_agent.reranker")
 
 
 class Reranker(BaseNodePostprocessor):
@@ -38,10 +42,16 @@ class Reranker(BaseNodePostprocessor):
             show_progress_bar=False,
         )
 
-        return sorted(
+        ranked = sorted(
             (
                 NodeWithScore(node=hit.node, score=float(score))
                 for hit, score in zip(nodes, scores, strict=True)
             ),
             key=lambda hit: -hit.score,
         )
+        logger.info(
+            f"Reranked {len(ranked)} chunks,"
+            f" scores from {ranked[0].score:.3f} to {ranked[-1].score:.3f}"
+        )
+
+        return ranked

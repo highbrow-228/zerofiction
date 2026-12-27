@@ -10,6 +10,7 @@ from api.config import Settings as APISettings
 from common.config.qdrant import QdrantSettings
 from ingestion.config import Settings as IngestionSettings
 from llm.config import LLMSettings
+from rag_agent.answer_settings import AnswerSettings
 from rag_agent.config import Settings as RAGSettings
 
 
@@ -24,7 +25,7 @@ ROOT = Path(__file__).parents[1]
         ("RAG_PORT", RAGSettings.model_fields["port"].default),
         ("QDRANT_PORT", QdrantSettings.model_fields["url"].default),
         ("VLLM_PORT", LLMSettings.model_fields["base_url"].default),
-        ("LITELLM_PORT", RAGSettings.model_fields["llm_url"].default),
+        ("LITELLM_PORT", AnswerSettings.model_fields["url"].default),
     ],
 )
 def test_compose_and_settings_have_the_same_port(

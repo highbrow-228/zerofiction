@@ -1,5 +1,6 @@
 # Standard library imports
 import logging
+import time
 from threading import Lock
 
 # Third-party imports
@@ -28,6 +29,8 @@ class SearchService:
 
     def search(self, question: str) -> list[Hit]:
         """Chunks that match the question, best first."""
+        logger.info(f"Question: {question!r}")
+        started = time.perf_counter()
         try:
             with self.lock:
                 found = self.reranker.postprocess_nodes(
@@ -40,7 +43,20 @@ class SearchService:
                 "Qdrant is down or the reports are not indexed"
             ) from error
 
-        return [
+        hits = [
             Hit(score=hit.score, text=hit.node.text, **hit.node.metadata)
             for hit in found[: settings.top_k]
         ]
+        # The number is the one a fragment has in the prompt of the answer
+        listed = ", ".join(
+            f"{number}: {hit.doc_name} p.{hit.page} {hit.kind} {hit.score:.3f}"
+            for number, hit in enumerate(hits, start=1)
+        )
+        logger.info(
+            f"Kept {len(hits)} of {len(found)} chunks"
+            f" in {time.perf_counter() - started:.2f}s.: {listed}"
+        )
+        for hit in hits:
+            logger.debug(f"{hit.doc_name} p.{hit.page}: {hit.text!r}")
+
+        return hits

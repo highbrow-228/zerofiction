@@ -1,4 +1,5 @@
 # Standard library imports
+import logging
 from typing import Optional
 
 # Third-party imports
@@ -10,6 +11,9 @@ from qdrant_client import QdrantClient, models
 # Local imports
 from common.config.qdrant import qdrant_settings
 from rag_agent.config import settings
+
+
+logger = logging.getLogger("rag_agent.retriever")
 
 
 class HybridRetriever(BaseRetriever):
@@ -64,6 +68,11 @@ class HybridRetriever(BaseRetriever):
         # Qdrant returns equal scores in random order
         # and RRF gives many of them, so the id decides
         points.sort(key=lambda point: (-point.score, str(point.id)))
+        logger.info(
+            f"Qdrant fused {len(points)} chunks"
+            f" from {settings.prefetch} dense and {settings.prefetch} BM25,"
+            f" {min(len(points), self.candidates)} go to the reranker"
+        )
 
         return [
             NodeWithScore(

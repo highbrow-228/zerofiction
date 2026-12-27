@@ -1,6 +1,6 @@
 # Standard library imports
 from collections.abc import Callable
-from typing import TypeVar
+from typing import Optional, TypeVar
 
 # Third-party imports
 from pydantic import BaseModel
@@ -19,6 +19,8 @@ class FakeLLM:
 
     def __init__(self, answer: Callable[[str, str], str]) -> None:
         self.answer = answer
+        # Callers log the model they ask, as with LLMClient
+        self.model = "fake"
         self.calls: list[tuple[str, str]] = []
 
     async def complete(
@@ -26,7 +28,7 @@ class FakeLLM:
         system: str,
         user: str,
         max_tokens: int,
-        temperature: float = 0.0,
+        temperature: Optional[float] = 0.0,
     ) -> str:
         self.calls.append((system, user))
         return self.answer(system, user)
@@ -37,7 +39,7 @@ class FakeLLM:
         user: str,
         schema: type[Schema],
         max_tokens: int,
-        temperature: float = 0.0,
+        temperature: Optional[float] = 0.0,
     ) -> Schema:
         self.calls.append((system, user))
         return schema.model_validate_json(self.answer(system, user))

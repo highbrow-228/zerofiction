@@ -5,8 +5,9 @@ from llama_index.core.schema import MetadataMode
 from qdrant_client import QdrantClient
 
 # Local imports
+from ingestion.enums import BlockKind
 from ingestion.indexing.store import ChunkStore
-from ingestion.models import BlockKind, ContextChunk
+from ingestion.models import ContextChunk
 from rag_agent.config import settings
 from rag_agent.retriever import HybridRetriever
 

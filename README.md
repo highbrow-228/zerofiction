@@ -68,7 +68,7 @@ The [comparison of 24 rerankers](docs/experiments/2026-12-23-reranker-comparison
 
 ## Answer API
 
-The RAG agent answers a question from the 30 chunks that search returns. GPT writes the answer through LiteLLM, so this is a paid API call. Put your key into `OPENAI_API_KEY` in `infra/litellm/.env` and run `make up` again. `LLM_API_KEY` in `.env` must be the same as `LITELLM_MASTER_KEY` in `infra/litellm/.env`. Search works without a key.
+The RAG agent answers a question from the 30 chunks that search returns. Claude Sonnet writes the answer through LiteLLM, so this is a paid API call, about $0.05 per question. Put your key into `ANTHROPIC_API_KEY` in `infra/litellm/.env` and run `make up` again. `LLM_API_KEY` in `.env` must be the same as `LITELLM_MASTER_KEY` in `infra/litellm/.env`. Search works without a key.
 
 ```bash
 curl http://127.0.0.1:8003/answer -H 'Content-Type: application/json' \
@@ -76,6 +76,8 @@ curl http://127.0.0.1:8003/answer -H 'Content-Type: application/json' \
 ```
 
 The answer has `text`, `value`, `unit`, `period`, `confidence` and `sources`, a list of reports and pages counted from zero. The model names only the chunks it used, and code turns them into pages, so it cannot make up a page. If the found chunks are not enough, `text` says "I don't have enough context to answer this question" and what is missing, `sources` is empty and `value` is `null`.
+
+On 15 dev questions Sonnet and GPT answered about equally well. The [comparison](docs/experiments/2026-12-26-sonnet-vs-gpt.md) (in Ukrainian) has the details.
 
 ## Compared with the old RAG
 
@@ -94,4 +96,4 @@ The judge gives a low recall when the answer has to be calculated, even if the r
 
 ## Data and license
 
-The code is under Apache 2.0. The reports are not stored in this repository. The evaluation questions in [`evals/datasets/golden_a`](evals/datasets/golden_a/README.md) come from FinanceBench and are under CC BY-NC 4.0, so they are for non-commercial use only.
+The code is under Apache 2.0. The reports are not stored in this repository. The evaluation questions in [`evals/datasets/golden_a`](evals/datasets/golden_a/README.md) and `evals/judge/calibration.csv` come from FinanceBench and are under CC BY-NC 4.0, so they are for non-commercial use only.
