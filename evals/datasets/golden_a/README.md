@@ -7,7 +7,7 @@
 - **Traps** (`trap-*`) are our own questions that the reports cannot answer. Their `answer` is `null`, and the right behaviour is to refuse or hand over to a human.
 - `page` in `evidence` is the page index in the PDF, counted from zero.
 
-To rebuild: download the dataset with `curl -X POST http://127.0.0.1:8002/corpus/download` (see the main README), then `uv run python -m evals.build_golden_a`.
+To rebuild: download the dataset with `curl -X POST http://127.0.0.1:8002/corpus/download` (see [Indexing the reports](../../../ingestion/README.md)), then `uv run python -m evals.build_golden_a`.
 
 ## Source and license
 
