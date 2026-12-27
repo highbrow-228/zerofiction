@@ -233,3 +233,7 @@ __marimo__/
 # Caches of uv, Hugging Face models and vLLM
 .cache/
 logs/
+
+# Chats and scratch scripts of the work, by day of the plan
+# the chats can hold keys
+/temp/

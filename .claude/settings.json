@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/tools/save_worklog.py\" >/dev/null 2>&1 &"
+          }
+        ]
+      }
+    ]
+  }
+}
