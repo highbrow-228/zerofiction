@@ -195,7 +195,7 @@ def send(ingestion: TestClient, name: str, content: bytes) -> dict:
 
 def search(question: str) -> list[dict]:
     response = TestClient(search_app).post(
-        "/search", json={"question": question}
+        "/search", data={"question": question}
     )
     assert response.status_code == 200
     return response.json()

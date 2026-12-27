@@ -15,6 +15,8 @@ class SearchRequest(BaseModel):
         min_length=2,
         max_length=2000,
         description="Question about the reports, in plain English",
+        # Swagger fills the field with it, a request still needs a question
+        examples=["What was the net revenue of 3M in 2018?"],
     )
 
 

@@ -12,6 +12,7 @@ dependencies = [
     "openai>=3.74.1",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
+    "python-multipart>=0.0.37",
     "qdrant-client>=1.20.1",
     "uvicorn[standard]>=0.58.0",
 ]

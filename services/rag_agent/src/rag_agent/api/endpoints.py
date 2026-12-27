@@ -1,10 +1,11 @@
 # Standard library imports
 import logging
 from collections.abc import Awaitable, Callable
+from typing import Annotated
 from uuid import uuid4
 
 # Third-party imports
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, Form, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 
 # Local imports
@@ -19,6 +20,9 @@ logger = logging.getLogger("rag_agent.api.endpoints")
 # __main__ puts a SearchService into app.state.service
 # and an AnswerService into app.state.answers
 app = FastAPI(title="zerofiction RAG agent")
+
+# A form, not JSON, so Swagger shows a field to type the question in
+QuestionForm = Annotated[SearchRequest, Form()]
 
 
 @app.middleware("http")
@@ -50,7 +54,7 @@ def health() -> dict[str, str]:
 
 
 @app.post("/search")
-def search(body: SearchRequest, request: Request) -> list[Hit]:
+def search(body: QuestionForm, request: Request) -> list[Hit]:
     """Finds the chunks of all reports that match the question."""
     try:
         return request.app.state.service.search(body.question)
@@ -59,7 +63,7 @@ def search(body: SearchRequest, request: Request) -> list[Hit]:
 
 
 @app.post("/answer")
-async def answer(body: SearchRequest, request: Request) -> Answer:
+async def answer(body: QuestionForm, request: Request) -> Answer:
     """Answers the question with the pages the answer is taken from."""
     try:
         return await request.app.state.answers.answer(body.question)

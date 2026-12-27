@@ -106,7 +106,7 @@ def test_search_returns_the_chunk_with_its_source(
     store.ensure(size=2)
     store.replace("3M_2018_10K", [chunk], [[1.0, 1.0]])
 
-    response = http.post("/search", json={"question": "net sales"})
+    response = http.post("/search", data={"question": "net sales"})
 
     assert response.status_code == 200
     [hit] = response.json()
@@ -140,13 +140,13 @@ def test_answer_is_cut_after_reranking(
     store.replace("3M_2018_10K", chunks, [[1.0, 1.0], [1.0, 0.0]])
     monkeypatch.setattr(settings, "top_k", 1)
 
-    [hit] = http.post("/search", json={"question": "revenue"}).json()
+    [hit] = http.post("/search", data={"question": "revenue"}).json()
     assert hit["page"] == 1
 
 
 @pytest.mark.parametrize("path", ["/search", "/answer"])
 def test_empty_question_is_refused(http: TestClient, path: str) -> None:
-    assert http.post(path, json={"question": ""}).status_code == 422
+    assert http.post(path, data={"question": ""}).status_code == 422
 
 
 @pytest.mark.parametrize("path", ["/search", "/answer"])
@@ -163,7 +163,7 @@ def test_qdrant_down_is_503(path: str) -> None:
     app.state.answers = AnswerService(
         app.state.service, FakeLLM(lambda system, user: draft([1]))
     )
-    response = TestClient(app).post(path, json={"question": "sales"})
+    response = TestClient(app).post(path, data={"question": "sales"})
     assert response.status_code == 503
     assert "Qdrant" in response.json()["detail"]
 
@@ -185,7 +185,7 @@ def test_reports_not_indexed_is_503() -> None:
         ),
         Reranker(model=LengthModel(), batch_size=1),
     )
-    response = TestClient(app).post("/search", json={"question": "sales"})
+    response = TestClient(app).post("/search", data={"question": "sales"})
     assert response.status_code == 503
     assert "not indexed" in response.json()["detail"]
 
@@ -228,7 +228,7 @@ def test_two_searches_do_not_use_the_models_at_once(
         responses = list(
             threads.map(
                 lambda question: http.post(
-                    "/search", json={"question": question}
+                    "/search", data={"question": question}
                 ),
                 ["net sales", "sales"],
             )
@@ -279,7 +279,7 @@ def test_answer_has_the_pages_of_the_cited_fragments(
         )
 
     app.state.answers = AnswerService(app.state.service, FakeLLM(cite))
-    response = http.post("/answer", json={"question": "net sales"})
+    response = http.post("/answer", data={"question": "net sales"})
 
     assert response.status_code == 200
     assert response.json() == {
@@ -320,7 +320,7 @@ def test_not_enough_context_is_a_refusal_that_says_so(
     llm = FakeLLM(lambda system, user: draft(fragments, missing))
     app.state.answers = AnswerService(app.state.service, llm)
 
-    response = http.post("/answer", json={"question": "net sales"})
+    response = http.post("/answer", data={"question": "net sales"})
 
     assert response.status_code == 200
     body = response.json()
@@ -349,7 +349,7 @@ def test_model_reads_the_report_and_text_but_not_the_context(
     llm = FakeLLM(lambda system, user: draft([1]))
     app.state.answers = AnswerService(app.state.service, llm)
 
-    http.post("/answer", json={"question": "How much did 3M sell?"})
+    http.post("/answer", data={"question": "How much did 3M sell?"})
 
     [(system, user)] = llm.calls
     assert "| Net sales | 32,765 |" in user
@@ -386,7 +386,7 @@ def test_no_answer_from_the_llm_is_503(
     store.ensure(size=2)
     app.state.answers = AnswerService(app.state.service, FakeLLM(fail))
 
-    response = http.post("/answer", json={"question": "net sales"})
+    response = http.post("/answer", data={"question": "net sales"})
 
     assert response.status_code == 503
     assert "LLM" in response.json()["detail"]
@@ -420,7 +420,7 @@ def test_model_that_refuses_temperature_answers(
     store.replace("3M_2018_10K", [net_sales()], [[1.0, 1.0]])
     app.state.answers = AnswerService(app.state.service, LLMClient())
 
-    response = http.post("/answer", json={"question": "net sales"})
+    response = http.post("/answer", data={"question": "net sales"})
 
     assert response.status_code == 200
     assert response.json()["value"] == 32765
@@ -481,7 +481,7 @@ def test_every_log_line_of_a_request_has_the_id_the_client_sent(
 
     response = http.post(
         path,
-        json={"question": "net sales"},
+        data={"question": "net sales"},
         headers={"X-Request-ID": "req-42"},
     )
     logging.getLogger("rag_agent.idle").info("after the request")
@@ -503,8 +503,8 @@ def test_requests_without_an_id_get_different_ones(
 ) -> None:
     store.ensure(size=2)
 
-    first = http.post("/search", json={"question": "net sales"})
-    second = http.post("/search", json={"question": "capex"})
+    first = http.post("/search", data={"question": "net sales"})
+    second = http.post("/search", data={"question": "capex"})
 
     first_id = first.headers["X-Request-ID"]
     second_id = second.headers["X-Request-ID"]
@@ -538,7 +538,7 @@ def test_unexpected_error_still_returns_the_request_id(
 
     response = http.post(
         "/search",
-        json={"question": "net sales"},
+        data={"question": "net sales"},
         headers={"X-Request-ID": "req-42"},
     )
 
@@ -573,7 +573,7 @@ def test_log_lists_the_fragments_the_model_got(
     llm = FakeLLM(lambda system, user: draft([1]))
     app.state.answers = AnswerService(app.state.service, llm)
 
-    http.post("/answer", json={"question": "net sales"})
+    http.post("/answer", data={"question": "net sales"})
 
     [(_, prompt)] = llm.calls
     assert number_of("a" * 10, prompt) == 1
@@ -621,7 +621,7 @@ def test_log_tells_why_the_answer_was_refused(
     llm = FakeLLM(lambda system, user: draft(fragments, missing))
     app.state.answers = AnswerService(app.state.service, llm)
 
-    http.post("/answer", json={"question": "net sales"})
+    http.post("/answer", data={"question": "net sales"})
 
     [line] = lines_with(cited, log)
     assert str(missing) in line
