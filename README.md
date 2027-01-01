@@ -35,25 +35,26 @@ Each design choice was settled by an experiment ([all experiments](docs/experime
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph index["Indexing, once, on the GPU"]
+        direction LR
         pdf["84 PDF reports"] --> docling["Docling<br/>PDF to Markdown, OCR"]
-        docling --> chunks["Chunks"]
-        chunks --> ctx["Qwen3-8B on vLLM<br/>one line of context per chunk"]
+        docling --> ctx["Qwen3-8B on vLLM<br/>one line of context per chunk"]
         ctx --> emb["bge-m3 vectors<br/>+ BM25 text index"]
     end
     emb --> qdrant[("Qdrant")]
-
-    subgraph ask["rag-agent, FastAPI"]
-        q["POST /answer"] --> hybrid["Hybrid search<br/>dense + BM25, RRF"]
-        hybrid --> rerank["Reranker<br/>gte-reranker-modernbert-base"]
+    subgraph ask["rag-agent, FastAPI: POST /answer"]
+        direction LR
+        hybrid["Hybrid search<br/>dense + BM25, RRF"] --> rerank["Reranker<br/>gte-reranker-modernbert-base"]
         rerank --> llm["Claude Sonnet via LiteLLM<br/>structured output"]
-        llm --> out["Answer, value, unit<br/>and source pages, or a refusal"]
+        llm --> out["Answer, value, unit, pages<br/>or a refusal"]
     end
     qdrant --> hybrid
-
-    out -.-> verify["Planned: check every figure<br/>against its page"]
-    verify -.-> next["Planned: LangGraph orchestrator,<br/>MCP server, Chainlit UI"]
+    subgraph planned["Planned"]
+        direction LR
+        verify["Check every figure<br/>against its page"] ~~~ next["LangGraph orchestrator,<br/>MCP server, Chainlit UI"]
+    end
+    out -.-> verify
 ```
 
 **Stack:** Python 3.12 (uv workspace), FastAPI, LlamaIndex, Qdrant, Docling, vLLM, LiteLLM, Claude Sonnet, RAGAS with a GPT judge, Docker Compose, pytest on every push in GitHub Actions.
