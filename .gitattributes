@@ -1,0 +1,2 @@
+# Keep experiment notebooks out of the language stats, so the repo shows as Python
+*.ipynb linguist-documentation
